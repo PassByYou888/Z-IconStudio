@@ -1,0 +1,44 @@
+# Z-IconStudio project definition for PascalMake (pmmake).
+# All paths are relative to this script; no drive letters or machine paths.
+# Build: pmmake pmmake.pms --build
+
+defaults begin
+  optimize    = 2;
+  debuginfo   = on;
+  modes       = Release;
+  defaultmode = Release;
+  unitpath    = 'src';
+  output      = 'bin';
+  intdir      = 'Temp\dcu\ZIconStudio';
+  emitpaths   = off;
+end
+
+project ZIconStudioCli begin
+  kind     = console;
+  apptype  = console;
+  requires = 'FCL';
+  source   = 'cli\ziconstudio-cli.lpr';
+  unit     = 'src\Z.IconStudio.Types.pas',
+             'src\Z.IconStudio.Service.pas';
+end
+
+project ZIconStudioMcp begin
+  kind     = console;
+  apptype  = console;
+  requires = 'FCL';
+  source   = 'mcp\ziconstudio-mcp.lpr';
+  intdir   = 'Temp\dcu\ZIconStudioMcp';
+  unit     = 'src\Z.IconStudio.Types.pas',
+             'src\Z.IconStudio.Service.pas';
+end
+
+project ZIconStudioUI begin
+  kind     = lcl;
+  apptype  = gui;
+  requires = 'LCL', 'LazUtils', 'FCL';
+  source   = 'src\ziconstudio.lpr';
+  intdir   = 'Temp\dcu\ZIconStudioUI';
+  unit     = 'src\Z.IconStudio.Form.pas',
+             'src\Z.IconStudio.Types.pas',
+             'src\Z.IconStudio.Service.pas';
+end

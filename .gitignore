@@ -1,0 +1,16 @@
+# Build outputs and local scratch
+/bin/
+/Temp/
+**/Temp/
+*.log
+/release/stage/
+/release/dist/
+*.exe
+*.o
+*.ppu
+*.compiled
+*.lps
+*.or
+*.ppl
+*.bak
+.DS_Store
