@@ -7,7 +7,7 @@ program ziconstudio_mcp;
 uses
   SysUtils,
   {$IFDEF MSWINDOWS}Windows,{$ENDIF}
-  Z.IconStudio.Types, Z.IconStudio.Service;
+  Z.IconStudio.Types, Z.IconStudio.Service, Z.IconStudio.Imaging;
 
 const
   ProtocolVersion = '2024-11-05';
@@ -15,20 +15,28 @@ const
 function ToolListJSON: string;
 begin
   Result := '{"tools":[' +
-    '{"name":"iconstudio_capabilities","description":"Return Z-IconStudio version, CLI commands, MCP tools, filters and platform boundary.","inputSchema":{"type":"object","properties":{}}},' +
+    '{"name":"iconstudio_capabilities","description":"Return Z-IconStudio 2.x version, supported read/write image formats, launch options, CLI commands, MCP tools, filters and platform boundary.","inputSchema":{"type":"object","properties":{}}},' +
     '{"name":"iconstudio_list_assets","description":"List built-in icon assets with optional category, format and keyword filters.","inputSchema":{"type":"object","properties":{"category":{"type":"string","description":"导航/操作/状态/媒体/品牌 or all"},"format":{"type":"string","description":"SVG/PNG/ICO or all"},"query":{"type":"string","description":"optional keyword"}}}},' +
     '{"name":"iconstudio_search_assets","description":"Search built-in icon assets by keyword across name, Chinese title, tags, path and description.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"limit":{"type":"integer"}},"required":["query"]}},' +
-    '{"name":"iconstudio_scan_library","description":"Recursively scan a local folder for .ico/.png/.svg icon files (max 500 results, depth 8).","inputSchema":{"type":"object","properties":{"folder":{"type":"string"}},"required":["folder"]}},' +
-    '{"name":"iconstudio_inspect_asset","description":"Inspect one built-in asset by name/path, or one external icon file by path.","inputSchema":{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}},' +
+    '{"name":"iconstudio_scan_library","description":"Recursively scan a local folder for icon and image files (.ico .png .jpg .jpeg .bmp .gif .tga .tif .tiff .svg), returning width/height/format metadata (max 500 results, depth 8).","inputSchema":{"type":"object","properties":{"folder":{"type":"string"}},"required":["folder"]}},' +
+    '{"name":"iconstudio_inspect_asset","description":"Inspect one built-in asset by name/path, or one external icon/image file by path.","inputSchema":{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}},' +
     '{"name":"iconstudio_export_catalog","description":"Export the built-in 20-icon catalog as JSON to a local file.","inputSchema":{"type":"object","properties":{"output":{"type":"string"}},"required":["output"]}},' +
-    '{"name":"iconstudio_selfcheck","description":"Run built-in catalog, search and category filter self checks.","inputSchema":{"type":"object","properties":{}}}' +
+    '{"name":"iconstudio_selfcheck","description":"Run catalog, search, category filter and imaging (PNG/ICO/JPEG) pipeline self checks.","inputSchema":{"type":"object","properties":{}}},' +
+    '{"name":"iconstudio_image_info","description":"Read metadata of an ICO/PNG/JPG/BMP/GIF/TGA/TIFF file: format, dimensions, alpha, bytes and ICO layer list.","inputSchema":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}},' +
+    '{"name":"iconstudio_convert_image","description":"Convert an image between ICO/PNG/JPG/BMP/TGA/TIFF with optional JPEG quality and max width/height bounds.","inputSchema":{"type":"object","properties":{"src":{"type":"string"},"dst":{"type":"string"},"format":{"type":"string"},"quality":{"type":"integer"},"maxWidth":{"type":"integer"},"maxHeight":{"type":"integer"}},"required":["src","dst"]}},' +
+    '{"name":"iconstudio_resize_image","description":"Resize an image to exact width x height (bilinear or nearest) and save as PNG/JPG/BMP/TGA/TIFF/ICO.","inputSchema":{"type":"object","properties":{"src":{"type":"string"},"dst":{"type":"string"},"width":{"type":"integer"},"height":{"type":"integer"},"mode":{"type":"string","description":"bilinear or nearest"}},"required":["src","dst","width","height"]}},' +
+    '{"name":"iconstudio_crop_image","description":"Crop a rectangle (x, y, width, height) from an image and save the result.","inputSchema":{"type":"object","properties":{"src":{"type":"string"},"dst":{"type":"string"},"x":{"type":"integer"},"y":{"type":"integer"},"width":{"type":"integer"},"height":{"type":"integer"}},"required":["src","dst","width","height"]}},' +
+    '{"name":"iconstudio_compile_ico","description":"Compile a source image into a multi-size Windows .ico (default sizes 16,24,32,48,64,128,256; fit modes: fit, stretch, crop).","inputSchema":{"type":"object","properties":{"src":{"type":"string"},"dst":{"type":"string"},"sizes":{"type":"string"},"fit":{"type":"string"}},"required":["src","dst"]}},' +
+    '{"name":"iconstudio_extract_ico","description":"Extract every layer of an .ico file into PNG files under outDir (defaults to the ico folder).","inputSchema":{"type":"object","properties":{"ico":{"type":"string"},"outDir":{"type":"string"}},"required":["ico"]}},' +
+    '{"name":"iconstudio_batch_convert","description":"Recursively convert all supported images in a folder to a target format (or square size) into outDir.","inputSchema":{"type":"object","properties":{"folder":{"type":"string"},"outDir":{"type":"string"},"format":{"type":"string"},"quality":{"type":"integer"},"size":{"type":"integer"}},"required":["folder"]}},' +
+    '{"name":"iconstudio_generate_icon_set","description":"Generate an app icon set from one source image: multi-size .ico plus PNG sizes 16/24/32/48/64/128/256 and 512.","inputSchema":{"type":"object","properties":{"src":{"type":"string"},"outDir":{"type":"string"},"name":{"type":"string"}},"required":["src"]}}' +
     ']}';
 end;
 
 function CallTool(const Name, Args: string): string;
 var
-  Q, Cat, Fmt, Folder, OutFile: string;
-  Limit: Integer;
+  Q, Cat, Fmt, Folder, OutFile, Src, Dst, Mode, FitMode, Sizes, NameBase: string;
+  Limit, Quality, MaxW, MaxH, W, H, Size, X, Y: Integer;
 begin
   if Name = 'iconstudio_capabilities' then
     Result := CapabilitiesJSON
@@ -62,6 +70,71 @@ begin
   end
   else if Name = 'iconstudio_selfcheck' then
     Result := SelfcheckJSON
+  else if Name = 'iconstudio_image_info' then
+    Result := ImageInfoJSON(JsonGetString(Args, 'path'))
+  else if Name = 'iconstudio_convert_image' then
+  begin
+    Src := JsonGetString(Args, 'src');
+    Dst := JsonGetString(Args, 'dst');
+    Fmt := JsonGetString(Args, 'format');
+    Quality := JsonGetInt(Args, 'quality', 90);
+    MaxW := JsonGetInt(Args, 'maxWidth', 0);
+    MaxH := JsonGetInt(Args, 'maxHeight', 0);
+    Result := ConvertImageJSON(Src, Dst, Fmt, Quality, MaxW, MaxH);
+  end
+  else if Name = 'iconstudio_resize_image' then
+  begin
+    Src := JsonGetString(Args, 'src');
+    Dst := JsonGetString(Args, 'dst');
+    W := JsonGetInt(Args, 'width', 0);
+    H := JsonGetInt(Args, 'height', 0);
+    Mode := JsonGetString(Args, 'mode');
+    if Mode = '' then Mode := 'bilinear';
+    Result := ResizeImageJSON(Src, Dst, W, H, Mode);
+  end
+  else if Name = 'iconstudio_crop_image' then
+  begin
+    Src := JsonGetString(Args, 'src');
+    Dst := JsonGetString(Args, 'dst');
+    X := JsonGetInt(Args, 'x', 0);
+    Y := JsonGetInt(Args, 'y', 0);
+    W := JsonGetInt(Args, 'width', 0);
+    H := JsonGetInt(Args, 'height', 0);
+    Result := CropImageJSON(Src, Dst, X, Y, W, H);
+  end
+  else if Name = 'iconstudio_compile_ico' then
+  begin
+    Src := JsonGetString(Args, 'src');
+    Dst := JsonGetString(Args, 'dst');
+    Sizes := JsonGetString(Args, 'sizes');
+    if Sizes = '' then Sizes := '16,24,32,48,64,128,256';
+    FitMode := JsonGetString(Args, 'fit');
+    if FitMode = '' then FitMode := 'fit';
+    Result := CompileIcoJSON(Src, Dst, Sizes, FitMode);
+  end
+  else if Name = 'iconstudio_extract_ico' then
+  begin
+    Src := JsonGetString(Args, 'ico');
+    Dst := JsonGetString(Args, 'outDir');
+    Result := ExtractIcoJSON(Src, Dst);
+  end
+  else if Name = 'iconstudio_batch_convert' then
+  begin
+    Folder := JsonGetString(Args, 'folder');
+    OutFile := JsonGetString(Args, 'outDir');
+    Fmt := JsonGetString(Args, 'format');
+    if Fmt = '' then Fmt := 'PNG';
+    Quality := JsonGetInt(Args, 'quality', 90);
+    Size := JsonGetInt(Args, 'size', 0);
+    Result := BatchConvertJSON(Folder, Fmt, OutFile, Quality, Size);
+  end
+  else if Name = 'iconstudio_generate_icon_set' then
+  begin
+    Src := JsonGetString(Args, 'src');
+    OutFile := JsonGetString(Args, 'outDir');
+    NameBase := JsonGetString(Args, 'name');
+    Result := IconSetJSON(Src, OutFile, NameBase);
+  end
   else
     Result := '{"ok":false,"error":"unknown_tool","errorCode":404,"tool":"' +
       JsonEscape(Name) + '"}';

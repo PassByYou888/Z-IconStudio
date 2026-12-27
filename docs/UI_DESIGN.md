@@ -1,55 +1,47 @@
-# Z-IconStudio 界面设计（UI_DESIGN）
+# UI 设计 · Z-IconStudio 2.0
 
-## 1. 设计来源
+## 窗体清单
 
-主工作台从 LCL-UI-Lab Lab46「图标与资源浏览器」剥离，沿用其浅色信息架构与自绘图标体系，并补充：
-- 产品命名：标题栏与页头统一为 `Z-IconStudio`，版本标识 `v1.0.0`。
-- 深色主题：`--theme=dark` 启动或界面按 `T` 切换，覆盖窗体外壳、分类栏、卡片、网格、详情、预览与状态栏。
-- 字体编码：所有 Pascal 源文件声明 `{$CODEPAGE UTF8}`，CLI 输出 UTF-8 JSON。
+- 主窗体 `TIconStudioForm`（`Z.IconStudio.Form.lfm/.pas`），1360×880，Min 1280×820，Microsoft YaHei。
+- 图像编辑器 `TImageEditorForm`（`Z.IconStudio.ImageEditor.lfm/.pas`），1080×760，Min 960×640。
+- ICO 编译器 `TIcoCompilerForm`（`Z.IconStudio.IcoCompiler.lfm/.pas`），820×600，Min 760×520。
 
-## 2. 窗体结构（.lfm + .pas）
+全部为 `.lfm + .pas` 成对，运行期只建计时器与临时对话框，不在代码里批量创建界面控件。
 
-窗口 1280 × 800（最小 1200 × 760），构造为 `Z.IconStudio.Form.lfm` + `Z.IconStudio.Form.pas` 成对文件。
+## 主窗体信息架构
 
-- **页头（68 px）**：`PanelHeader`、`LabelTitle`、`LabelSub`、`PanelBadge`，承载产品名、能力摘要、版本徽标。
-- **工具栏（56 px）**：`EditSearch`、`ComboFormat`、`BtnFavOnly`、`BtnSort`、`BtnClear`、`BtnReset`，承载搜索、格式、仅看收藏、排序、清空、重置。
-- **左侧栏（280 px）**：`ListBoxCats`、`LabelStat*`、`PanelSync`、`LabelSideTip`，承载分类、概览统计、同步信息、操作说明。
-- **中间区（自适应）**：`LabelGridTitle`、`LabelGridSummary`、`GridAssets`、`LabelEmpty`，承载 4 列磁贴网格与空状态。
-- **右侧栏（320 px）**：`LabelSel*`、`PaintBoxLarge`、`PanelActions`、`BtnFavorite`、`BtnCopyPath`、`BtnCycleSize`，承载详情、大图预览、收藏/复制/预览尺寸。
-- **状态栏（默认）**：`StatusBar1`，显示当前消息、可见数量/收藏数、分类/格式。
+- 顶部标题栏 68px：标题「Z-IconStudio · 图标与图像工作台」、副标题、版本徽标 v2.0.0。
+- 工具栏 60px：搜索框、格式下拉、打开目录…、刷新、仅看收藏、排序、清空筛选、深色/浅色切换、快捷键提示。
+- 左侧栏 260px：目录与分组列表（全部/★收藏/子目录）、资源概览（总数/显示/收藏/格式/排序）、当前浏览目录、操作说明。
+- 中央 760px：标题与摘要 + 4 列真实缩略图网格（TDrawGrid 自绘卡片，纵向滚动），空状态提示。
+- 右侧检查器 340px：名称、分组/格式/类型、尺寸/大小、通道或图层、大图预览、路径（自动折行）、说明、7 个操作按钮。
+- 底部状态栏：消息 / 可见与收藏计数 / 格式与排序。
 
-## 3. 视觉规范
+## 操作点击路径
 
-- 浅色主色：页面 `#F6F8FB`、面板 `#FFFFFF`、选中 `#E8F2FF`、强调 `#2563EB`、正文 `#0F172A`、次要文本 `#64748B`。
-- 深色主色：页面 `#0F172A`、面板 `#111827`、卡片 `#1E293B`、选中 `#1E3A5F`、强调 `#60A5FA`、正文 `#E2E8F0`、次要文本 `#94A3B8`。
-- 页头保持深蓝底白字（两侧主题一致），徽标 `Z ICON STUDIO · v1.0.0`。
-- 图标图形由 `DrawGlyph` 按归一化坐标自绘，不依赖外部位图；20 个资源覆盖导航/操作/状态/媒体/品牌五类。
-- 字体：界面 `Microsoft YaHei`；小号格式角标使用等宽 `Consolas`。
+- 指定目录启动：`ziconstudio.exe --path=<目录>` 或 `--path <目录>`；指定文件：`--file=<文件>`；缺省自动加载发布包内 `examples/sample-icons`。
+- 打开其他目录：顶部「📂 打开目录…」→ 选择目录 → 自动扫描并刷新。
+- 浏览与筛选：左侧点击分组「app / toolbar / ★ 收藏」；顶部输入搜索词或选择格式；「★ 仅看收藏」「⇅ 排序」「✕ 清空筛选」。
+- 编辑图片：单击磁贴选中 → 右侧「✎ 打开图像编辑器」（或双击磁贴）→ 在编辑器使用旋转/翻转/灰度/缩放/裁剪/亮度对比度 → 「💾 另存为…」或「▣ 编译为 ICO…」。
+- 编译 ICO：选中 ICO/PNG/JPG 等位图 → 右侧「▣ 编译为多尺寸 ICO…」→ 勾选尺寸与适配方式 → 「▣ 编译并保存 ICO…」。
+- 提取 ICO 图层：选中 `.ico` → 右侧「⇩ 提取 ICO 图层…」→ 选择输出目录。
+- 转换格式：选中图片 → 右侧「⇄ 转换格式另存为…」→ 在保存对话框选扩展名（PNG/JPG/BMP/TGA/TIFF/ICO）。
+- 收藏/复制路径：右侧按钮或按 `F` / `C`；缩略图尺寸按钮在 64/96/128 px 间循环。
 
-## 4. 交互与点击路径
+## 视觉规范
 
-- **搜索**：顶部搜索框输入关键词即时过滤（匹配名称、中文名、分类、格式、标签、路径、说明）；`Ctrl+F` 聚焦搜索；`Esc` 清空搜索。
-- **分类**：左侧「资源分类」点击 全部 / 导航 / 操作 / 状态 / 媒体 / 品牌。
-- **格式**：顶部格式下拉选择 全部格式 / SVG / PNG / ICO。
-- **仅看收藏**：点击「☆ 仅看收藏」只显示已收藏资源。
-- **排序**：点击「排序」在默认 → 名称 A→Z → 分类优先间切换。
-- **清空 / 重置**：清空当前搜索与筛选；重置全部条件并恢复默认收藏。
-- **查看详情**：点击任一磁贴，右侧显示名称、分类、格式、规格、预览、标签、路径、说明、使用场景。
-- **收藏**：点击「☆ 收藏此资源」或按 `F` 切换当前资源收藏状态。
-- **复制路径**：点击「复制路径」或按 `C` 将当前资源逻辑路径复制到剪贴板。
-- **预览尺寸**：点击「预览尺寸」在 48 / 72 / 96 px 间循环。
-- **主题**：按 `T` 切换浅/深主题；或启动参数 `--theme=dark`。
-- **场景**：启动参数 `--scenario=0..7` 预置状态（0 默认，1 选中编辑，2 收藏编辑，3 状态分类选中警告，4 搜索 arrow，5 ICO 筛选，6 仅收藏，7 空状态）。
+- 浅色：背景 `#F5F6FA`、面板 `#FFFFFF`、卡片 `#FFFFFF`、边框 `#DDE1EA`、文字 `#1F2937`、次要 `#6B7280`、强调 `#2563EB`、选中 `#EAF2FF`。
+- 深色：背景 `#191A1F`、面板 `#23252C`、卡片 `#2B2E37`、边框 `#3A3E4A`、文字 `#F2F4F8`、次要 `#9AA1B2`、选中 `#243B5A`、强调 `#2563EB`。
+- 字体：主标题 24px Bold，区块标题 18–19px Bold，正文 13–14px，说明 12px；卡片圆角 10px，内边距 8–10px。
+- 透明图片统一在 ThPreviewBg 底色上 alpha 混合显示，保证浅/深主题下都清晰。
 
-## 5. 真实截图
+## 截图清单（assets/screenshots，单窗口客户区，P0 已检）
 
-截图位于 `assets/screenshots/`，均为单窗口客户区捕获（不含标题栏、桌面、任务栏、鼠标指针）：
-
-| 文件 | 主题 | 状态 |
-|---|---|---|
-| `01_main_light.png` | 浅色 | 默认主界面，选中 edit 图标 |
-| `02_main_dark.png` | 深色 | 选中 edit 且已收藏 |
-| `03_search_light.png` | 浅色 | 搜索 `arrow` 命中 2 项 |
-| `04_filter_dark.png` | 深色 | 分类「状态」筛选，选中 warning |
-
-截图脚本：`scripts/capture_window.ps1`（由 Z-UpdateCenter 同款单窗口捕获脚本复用）。
+- `01_main_light.png`：浅色主界面，31 个资源网格 + 检查器。
+- `02_main_dark.png`：深色主界面。
+- `03_filter_dark.png`：格式筛选 ICO（4 个 7 层图标）+ 深色 + 可提取图层。
+- `04_search_light.png`：搜索 legacy 跨格式定位历史素材。
+- `05_image_editor_light.png`：`--scenario=8` 自动打开图像编辑器（zecloud.png）。
+- `06_ico_compiler_light.png`：`--scenario=9` 自动打开 ICO 编译器（7 个尺寸勾选）。
+- `07_group_dark.png`：按子目录分组 app + 深色主题。
+- `08_empty_light.png`：搜索无结果空态与恢复提示。

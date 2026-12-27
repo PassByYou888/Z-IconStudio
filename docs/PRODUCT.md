@@ -1,51 +1,33 @@
-# Z-IconStudio 产品说明（PRODUCT）
+# 产品定义 · Z-IconStudio 2.0
 
-## 1. 产品定位
+## 一句话定义
 
-Z-IconStudio 是 Z 系工具产品线中的**图标与资源浏览器**，面向 Z 系 APP / UI 开发中的图标库管理场景：集中浏览内置图标包，按分类、格式、关键词与收藏筛选，查看多尺寸预览与资源说明，并可通过 CLI / MCP 扫描本地图标目录、导出目录清单。
+Z-IconStudio 是面向 Z 系 APP / UI 开发的**图标与图像工作台**：指定一个目录就能浏览成百上千个图标与常用图片，直接编辑、转换、编译多尺寸 ICO 并提取图层，同时通过 CLI 与 MCP 暴露同一套能力给脚本和智能体。
 
-它从 LCL-UI-Lab Lab46 的私研实验剥离而成，按 Z 系**工具类生产工艺**（代码 + 应用 + CLI + MCP + 更新中心）独立开源，不作为纯源码库或控件示例发布。
+## 目标用户与真实问题
 
-## 2. 目标用户
+- 桌面应用 / 游戏 / 工具开发者：`APP` 发布前需要准备多尺寸 `.ico`，手头只有 256px PNG 或历史 BMP/GIF/TGA 素材。
+- UI 工程师：需要快速在真实素材目录里按格式、分组、关键词定位图标，查看尺寸、透明通道与图层。
+- Agent / 自动化脚本：需要批量转换、编译 ICO、读取图像元数据，不想安装庞大的外部依赖。
 
-- 做 Z 系 APP / 工具 UI 的开发者：查找现有图标、确认路径与用法、维护图标清单。
-- 自动化脚本与 AI Agent：用 CLI / MCP 检索资产、扫描外部图标目录、导出 catalog。
-- 界面评审与设计联调：用浅/深主题和几种筛选状态检查图标资源展示效果。
+## 核心能力（v2.0.0）
 
-## 3. v1.0.0 能力范围
+- **目录浏览**：`--path` / `--file` / 打开目录 / 刷新；扫描 9 类扩展名（含 SVG 元数据），最多 2000 个、递归 8 层，按子目录自动分组。
+- **专业工作台 UI**：轻量浅色 / 深色双主题、目录分组侧栏、真实缩略图网格（64/96/128 px）、检查器、收藏、搜索、格式筛选、4 种排序、空态引导。
+- **图像编辑器**：缩放（双线性）、裁剪、旋转 90°、水平/垂直翻转、亮度/对比度、灰度、8 步撤销、重置、另存为 PNG/JPG/BMP/TGA/TIFF/ICO。
+- **ICO 编译器**：勾选 16/24/32/48/64/128/256，fit / stretch / crop 三种非正方形适配；输出标准多图层 ICO。
+- **ICO 图层提取**：按帧导出 PNG（BMP DIB 与 PNG 压缩图层均支持）。
+- **格式转换与批量**：单张转换（可选 JPG 质量与最大宽高）、整目录递归批量转换、图标集（ICO + 16…512 PNG）。
+- **CLI 15 命令 + MCP 15 工具**：全部输出 UTF-8 JSON，与 GUI 共享 `Z.IconStudio.Imaging` 服务层。
 
-### 桌面工作台（LCL）
+## 明确不做
 
-- 内置 20 个图标资源，分为导航（5）、操作（6）、状态（4）、媒体（3）、品牌（2）。
-- 4 列磁贴网格、左侧分类与概览、右侧详情与大图预览、底部状态栏。
-- 关键词搜索、分类筛选、格式筛选（SVG / PNG / ICO）、仅看收藏、排序（默认 / 名称 / 分类优先）。
-- 收藏切换、复制资源路径到剪贴板、48 / 72 / 96 px 预览尺寸切换、空状态。
-- 浅色 / 深色双主题：`--theme=dark` 启动或按 `T` 切换。
-- 场景参数 `--scenario=0..7` 用于演示与截图（选中、收藏、分类、搜索、格式、仅收藏、空状态）。
+- 不做矢量绘图 / SVG 栅格化渲染（SVG 仅登记元数据）。
+- 不做在线素材商店、账号同步与云端存储；收藏仅在当前会话生效。
+- 不做超大目录分页数据库（当前上限 2000 个/目录、递归 8 层）。
 
-### CLI（ziconstudio-cli）
+## 验收口径
 
-- `capabilities`、`list`、`search`、`scan`、`inspect`、`export`、`selfcheck`。
-- 所有命令输出 UTF-8 JSON；`--json` 可显式传入，便于统一调用。
-- 支持扫描外部目录中的 `.ico/.png/.svg`（递归深度 8，最多返回 500 条），支持检查内部资产或外部文件。
-
-### MCP stdio（ziconstudio-mcp）
-
-- JSON-RPC 2.0，换行分隔，stdio 传输，协议版本 `2024-11-05`。
-- 7 个工具：`iconstudio_capabilities`、`iconstudio_list_assets`、`iconstudio_search_assets`、`iconstudio_scan_library`、`iconstudio_inspect_asset`、`iconstudio_export_catalog`、`iconstudio_selfcheck`。
-- 提供 initialize、ping、tools/list、tools/call。
-
-## 4. v1.0.0 边界（非目标）
-
-- 桌面 UI 当前展示内置 20 图标包；外部目录扫描与清单位于 CLI / MCP 层，UI 未做动态导入或缩略图读取外部 SVG/PNG。
-- 内置图形由 `DrawGlyph` 自绘用于演示图标库与预览链路；`assets/nav/*` 等是逻辑资源路径，不是仓库中实际存放的二进制图标文件。
-- 未实现图标编辑、重命名写回、在线图标商店、多语言界面。
-- 不对 `.svg` 内容做解析渲染，仅按文件元数据扫描。
-- 未打包安装器二进制；提供 PowerShell 安装脚本与 Z-UpdateCenter 登记脚本。
-
-## 5. 验收口径
-
-- 三工程 `pmmake --build` 通过：CLI、MCP、LCL UI。
-- CLI `selfcheck` 返回 `PASS`；20 个内置资源、搜索 `arrow` 返回 2、导航分类返回 5。
-- MCP initialize / tools/list（7）/ tools/call 自检与扫描通过。
-- 提供真实单窗口客户区截图（浅/深主题），不含桌面、任务栏、鼠标或其他窗口。
+- 全量构建 3 个工程通过；CLI selfcheck 包含 `imaging_png_ico_pipeline`；冒烟 24 项 PASS。
+- 实机 8 张单窗口截图通过 P0（仅目标窗口客户区、无桌面/任务栏/豆包/系统信息）。
+- 打包 `Z-IconStudio-2.0.0-win64.zip`，双平台 Release、Z-UpdateCenter 索引与 zpascal.net 透明推送闭环。

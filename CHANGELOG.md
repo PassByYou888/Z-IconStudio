@@ -1,30 +1,20 @@
-# 更新记录（CHANGELOG）
+# Changelog
 
-## v1.0.0 — 2026-12-28
+## v2.0.0 (2026-12-28)
 
-首个独立开源版本：从 LCL-UI-Lab Lab46「图标与资源浏览器」剥离为 Z 系工具类开源项目。
+- 应用级支持：桌面工作台新增 `--path=<目录>` / `--file=<文件>` 启动参数，直接扫描并浏览真实目录中的图标与图像（最多 2000 个，递归 8 层）。
+- 新增 `Z.IconStudio.Imaging.pas` 纯 FCL FPImage 图像核心：读取 ICO/PNG/JPG/JPEG/BMP/GIF/TGA/TIFF（SVG 元数据），写出 ICO/PNG/JPG/BMP/TGA/TIFF；自研 ICO 解析与多尺寸编码（≤128 BMP DIB，256 PNG 压缩图层）。
+- 新增图像变换：高质量缩放、裁剪、旋转 90°、水平/垂直翻转、亮度/对比度/灰度、方形适配（fit/stretch/crop）。
+- 主窗体重构为专业工作台：目录分组侧栏、真实缩略图网格、检查器（尺寸/大小/透明通道/ICO 图层）、格式/搜索/收藏/排序、双主题、8 张实机截图。
+- 新增 `TImageEditorForm`（图像编辑器）：缩放、裁剪、旋转、翻转、灰度、亮度/对比度、撤销/重置、另存 PNG/JPG/BMP/TGA/TIFF/ICO。
+- 新增 `TIcoCompilerForm`（ICO 编译器）：多尺寸勾选（16/24/32/48/64/128/256）、适配方式、源图预览与保存。
+- CLI 扩展到 15 个命令：新增 info/convert/resize/crop/compile-ico/extract-ico/batch/icon-set。
+- MCP 扩展到 15 个工具：新增 iconstudio_image_info/convert_image/resize_image/crop_image/compile_ico/extract_ico/batch_convert/generate_icon_set。
+- 新增 `examples/sample-icons/` 31 个样例素材（含 4 个 7 层 ICO）与 `scripts/make_sample_icons.py`。
+- 冒烟测试 24 项全部 PASS，打包版本升级为 2.0.0。
 
-### 新增
+## v1.0.0 (2026-12-28)
 
-- 独立仓库 `Z-IconStudio`：纯 Free Pascal 3.2.2 + Lazarus/LCL，不含 Delphi/FMX 工程。
-- LCL 桌面工作台 `ziconstudio.exe`：内置 20 图标目录（导航/操作/状态/媒体/品牌），4 列磁贴网格、分类/格式/关键词/收藏/排序筛选、详情与 48/72/96 px 预览、复制路径、空状态。
-- 浅色与深色双主题：`--theme=dark` 启动、界面按 `T` 切换；状态栏与主要面板随主题调整。
-- CLI `ziconstudio-cli.exe`：`capabilities`、`list`、`search`、`scan`、`inspect`、`export`、`selfcheck`，输出 UTF-8 JSON。
-- MCP stdio 服务 `ziconstudio-mcp.exe`：JSON-RPC 2.0（协议 `2024-11-05`），提供 7 个 `iconstudio_*` 工具。
-- 外部目录扫描支持 `.ico/.png/.svg`（递归深度 8，最多 500 条），示例目录 `examples/icons` 附 3 个真实文件。
-- 文档：`docs/PRODUCT.md`、`docs/DESIGN.md`、`docs/UI_DESIGN.md`、`docs/CLI.md`、`docs/MCP_API.md`、`docs/verification.md`、中英 README、`llms.txt`、`PLATFORM_COMPATIBILITY.md`。
-- 4 张真实单窗口客户区截图（浅/深主题、搜索与筛选状态）。
-- 构建、冒烟、打包、截图与安装脚本；接入 Z-UpdateCenter 的索引片段与登记脚本。
-
-### 修复与协议适配
-
-- 为 Pascal 源文件统一声明 `{$CODEPAGE UTF8}`，修复 Windows 下 JSON 中文输出双重编码。
-- CLI 改为宽字符命令行解析，修复中文分类名筛选失效。
-- MCP `tools/call` 正确提取 `arguments` 对象，支持 scan/exports 等带参工具。
-- 深色主题状态栏文字颜色改为浅色，避免不可读。
-
-### 验证
-
-- `pmmake pmmake.pms --build`：3 工程全部通过，`failed=0 warnings=0`。
-- `scripts/smoke_test.ps1`：13 项断言全部 PASS。
-- 截图 4 张人工检查无桌面/任务栏/鼠标/其他窗口与敏感信息。
+- 从 LCL-UI-Lab Lab46 剥离图标与资源浏览器，独立开源发布。
+- 内置 20 个图标目录、分类/格式/搜索/收藏、浅深双主题。
+- CLI 7 命令、MCP 7 工具、截图 4 张、双平台 Release 与 Z-UpdateCenter 接入。

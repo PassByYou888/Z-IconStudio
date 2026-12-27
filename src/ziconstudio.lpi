@@ -9,10 +9,7 @@
             <Scaled Value="True"/>
             <ResourceType Value="res"/>
             <Icon Value="0"/>
-          <UseXPManifest Value="True"/>
-          <XPManifest>
-            <DpiAware Value="True/PM_V2"/>
-          </XPManifest></General>
+        </General>
         <BuildModes Count="1">
             <Item1 Name="Release" Default="True">
                 <CompilerOptions>
@@ -75,7 +72,29 @@
                 <IsPartOfProject Value="True"/>
             </Unit>
             <Unit>
+                <Filename Value="Z.IconStudio.ImageEditor.pas"/>
+                <ComponentName Value="ImageEditorForm"/>
+                <HasResources Value="True"/>
+                <ResourceBaseClass Value="Form"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="Z.IconStudio.IcoCompiler.pas"/>
+                <ComponentName Value="IcoCompilerForm"/>
+                <HasResources Value="True"/>
+                <ResourceBaseClass Value="Form"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="Z.IconStudio.UiRender.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
                 <Filename Value="Z.IconStudio.Types.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="Z.IconStudio.Imaging.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>
             <Unit>

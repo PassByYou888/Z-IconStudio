@@ -6,7 +6,7 @@ unit Z.IconStudio.Service;
 
 interface
 
-uses SysUtils, Classes, Z.IconStudio.Types;
+uses SysUtils, Classes, Z.IconStudio.Types, Z.IconStudio.Imaging;
 
 function CapabilitiesJSON: string;
 function ListAssetsJSON(const Category, FormatName, Query: string): string;
@@ -19,9 +19,6 @@ function JsonGetString(const Json, Key: string): string;
 function JsonGetInt(const Json, Key: string; DefaultValue: Integer): Integer;
 
 implementation
-
-const
-  ScanExtensions: array[0..2] of string = ('.ico', '.png', '.svg');
 
 function AssetToJSON(const A: TIconAsset; IncludeUsage: Boolean): string;
 var
@@ -84,12 +81,14 @@ begin
     ',"kind":"tool","ui":"Lazarus/LCL desktop workbench (lfm+pas)"' +
     ',"cli":"ziconstudio-cli","mcp":"ziconstudio-mcp (JSON-RPC 2.0 stdio)"' +
     ',"categories":["导航","操作","状态","媒体","品牌"]' +
-    ',"formats":["SVG","PNG","ICO"]' +
-    ',"scanExtensions":[".ico",".png",".svg"]' +
+    ',"readFormats":["ICO","PNG","JPG","JPEG","BMP","GIF","TGA","TIFF","SVG(metadata)"]' +
+    ',"writeFormats":["ICO","PNG","JPG","BMP","TGA","TIFF"]' +
+    ',"scanExtensions":[".ico",".png",".jpg",".jpeg",".bmp",".gif",".tga",".tif",".tiff",".svg"]' +
     ',"builtinCount":20' +
-    ',"features":["catalog browsing","category filter","format filter","keyword search","favorites","path copy","multi-size preview","folder scan","catalog export","theme option"]' +
-    ',"cliCommands":["capabilities","list","search","scan","inspect","export","selfcheck"]' +
-    ',"mcpTools":["iconstudio_capabilities","iconstudio_list_assets","iconstudio_search_assets","iconstudio_scan_library","iconstudio_inspect_asset","iconstudio_export_catalog","iconstudio_selfcheck"]' +
+    ',"features":["folder path launch (--path)","image viewer","image editor (resize/crop/rotate/flip/adjust)","multi-size ICO compiler (16..256)","ICO layer extraction","format conversion PNG/JPG/BMP/GIF/TGA/TIFF","icon set generator (ico + png sizes)","batch convert","category/format/search/favorites","dual theme","catalog export"]' +
+    ',"launchOptions":["--path=<dir>","--file=<file>","--theme=light|dark","--scenario=<n|editor|ico>"]' +
+    ',"cliCommands":["capabilities","list","search","scan","inspect","export","selfcheck","info","convert","resize","crop","compile-ico","extract-ico","batch","icon-set"]' +
+    ',"mcpTools":["iconstudio_capabilities","iconstudio_list_assets","iconstudio_search_assets","iconstudio_scan_library","iconstudio_inspect_asset","iconstudio_export_catalog","iconstudio_selfcheck","iconstudio_image_info","iconstudio_convert_image","iconstudio_resize_image","iconstudio_crop_image","iconstudio_compile_ico","iconstudio_extract_ico","iconstudio_batch_convert","iconstudio_generate_icon_set"]' +
     ',"platformBoundary":{"ui":"Windows/Linux Lazarus LCL","scan":"local filesystem readable by process","mcp":"stdio; client must spawn or bridge"}}';
 end;
 
@@ -100,7 +99,7 @@ begin
   Emitted := 0;
   Result := '{"ok":true,"source":"' + JsonEscape(Source) + '"' +
     ',"version":"' + IconStudioVersion + '","total":' + IntToStr(Length(Assets)) +
-    ',"count":0,"assets":[';
+    ',"count":0,"assets":['; 
   for I := 0 to High(Assets) do
   begin
     if Emitted > 0 then Result := Result + ',';
@@ -145,48 +144,13 @@ begin
   Result := BuildCollectionJSON(Picked, 'builtin-search');
 end;
 
-procedure ScanFolder(const Folder: string; List: TStrings; Depth: Integer);
-var
-  SR: TSearchRec;
-  Full, Ext, NameOnly: string;
-  I: Integer;
-  Excluded: Boolean;
-begin
-  if Depth > 8 then Exit;
-  if FindFirst(IncludeTrailingPathDelimiter(Folder) + '*', faAnyFile, SR) <> 0 then Exit;
-  try
-    repeat
-      if (SR.Name = '.') or (SR.Name = '..') then Continue;
-      if (SR.Attr and faDirectory) <> 0 then
-      begin
-        Excluded := (SR.Name = '.git') or (SR.Name = 'node_modules') or
-          (SR.Name = '__pycache__') or (SR.Name = '.svn');
-        if not Excluded then
-          ScanFolder(IncludeTrailingPathDelimiter(Folder) + SR.Name, List, Depth + 1);
-        Continue;
-      end;
-      Ext := LowerCase(ExtractFileExt(SR.Name));
-      for I := Low(ScanExtensions) to High(ScanExtensions) do
-        if Ext = ScanExtensions[I] then
-        begin
-          Full := IncludeTrailingPathDelimiter(Folder) + SR.Name;
-          List.Add(Full);
-          Break;
-        end;
-    until FindNext(SR) <> 0;
-  finally
-    FindClose(SR);
-  end;
-  NameOnly := '';
-end;
-
 function ScanLibraryJSON(const Folder: string): string;
 var
   Files: TStringList;
-  FS: TFileStream;
-  FolderPath, Ext, Name, ParentCat: string;
-  I, Count: Integer;
+  FolderPath, Name, ParentCat, Fmt, Kind: string;
+  I, Count, W, H, Total: Integer;
   Size: Int64;
+  FS: TFileStream;
 begin
   FolderPath := Trim(Folder);
   if (FolderPath = '') or not DirectoryExists(FolderPath) then
@@ -194,16 +158,16 @@ begin
       JsonEscape(FolderPath) + '"}');
   Files := TStringList.Create;
   try
-    ScanFolder(FolderPath, Files, 0);
-    Result := '{"ok":true,"source":"folder","folder":"' + JsonEscape(FolderPath) +
-      '","count":0,"truncated":' + BoolJson(Files.Count > 500) +
-      ',"extensions":[".ico",".png",".svg"],"assets":[';
+    ScanMediaFiles(FolderPath, Files, 2000);
+    Total := Files.Count;
+    Result := '{"ok":true,"source":"folder","folder":"' + JsonEscape(ExpandFileName(FolderPath)) +
+      '","total":' + IntToStr(Total) + ',"count":0,"truncated":' + BoolJson(Total > 500) +
+      ',"extensions":[".ico",".png",".jpg",".jpeg",".bmp",".gif",".tga",".tif",".tiff",".svg"],"assets":['; 
     Count := 0;
     for I := 0 to Files.Count - 1 do
     begin
       if Count >= 500 then Break;
       if Count > 0 then Result := Result + ',';
-      Ext := LowerCase(ExtractFileExt(Files[I]));
       Name := ChangeFileExt(ExtractFileName(Files[I]), '');
       ParentCat := ExtractFileName(ExcludeTrailingPathDelimiter(ExtractFileDir(Files[I])));
       if ParentCat = '' then ParentCat := 'root';
@@ -221,12 +185,21 @@ begin
       except
         Size := 0;
       end;
+      Fmt := DetectImageFormat(Files[I]);
+      if Fmt = 'SVG' then Kind := 'vector'
+      else if Fmt = 'ICO' then Kind := 'icon'
+      else Kind := 'image';
+      W := 0; H := 0;
+      TryReadImageSize(Files[I], W, H);
       Result := Result + '{"name":"' + JsonEscape(Name) +
         '","title":"' + JsonEscape(Name) + '","category":"' + JsonEscape(ParentCat) +
-        '","format":"' + JsonEscape(UpperCase(Copy(Ext, 2, Length(Ext) - 1))) +
-        '","size":"' + IntToStr(Size) + ' bytes' +
-        '","tags":[],"path":"' + JsonEscape(Files[I]) +
-        '","description":"external icon file","usage":"local icon library asset"}';
+        '","format":"' + JsonEscape(Fmt) +
+        '","kind":"' + Kind +
+        '","width":' + IntToStr(W) + ',"height":' + IntToStr(H) +
+        ',"size":"' + IntToStr(Size) + ' bytes"' +
+        ',"bytes":' + IntToStr(Size) +
+        ',"tags":[],"path":"' + JsonEscape(ExpandFileName(Files[I])) +
+        '","description":"external icon or image file","usage":"local icon or image library asset"}';
       Inc(Count);
     end;
     Result := Result + ']}';
@@ -242,8 +215,9 @@ var
   I: Integer;
   Q, P: string;
   Size: Int64;
-  Ext: string;
+  Ext, Fmt: string;
   FS: TFileStream;
+  Meta: TImageMeta;
 begin
   Q := Trim(Query);
   if Q = '' then Exit('{"ok":false,"found":false,"error":"query_required","errorCode":400}');
@@ -263,13 +237,20 @@ begin
   finally
     FS.Free;
   end;
-  Ext := UpperCase(StringReplace(ExtractFileExt(P), '.', '', []));
+  Ext := StringReplace(ExtractFileExt(P), '.', '', []);
+  Fmt := DetectImageFormat(P);
   Result := '{"ok":true,"found":true,"source":"file","asset":{"name":"' +
     JsonEscape(ChangeFileExt(ExtractFileName(P), '')) + '","title":"' +
     JsonEscape(ChangeFileExt(ExtractFileName(P), '')) + '","category":"external",' +
-    '"format":"' + JsonEscape(Ext) + '","size":"' + IntToStr(Size) + ' bytes' +
-    '","tags":[],"path":"' + JsonEscape(P) + '","description":"external icon file",' +
-    '"usage":"local icon library asset"}}';
+    '"format":"' + JsonEscape(Fmt) + '","size":"' + IntToStr(Size) + ' bytes' +
+    '","tags":[],"path":"' + JsonEscape(P) + '","description":"external icon or image file",' +
+    '"usage":"local icon or image library asset"';
+  if ReadImageMeta(P, Meta) then
+    Result := Result +
+      ',"width":' + IntToStr(Meta.Width) + ',"height":' + IntToStr(Meta.Height) +
+      ',"layers":' + IntToStr(Meta.Layers) + ',"layerText":"' + JsonEscape(Meta.LayerText) +
+      '","hasAlpha":' + BoolJson(Meta.HasAlpha) + ',"kind":"' + JsonEscape(Meta.Kind) + '"}';
+  Result := Result + '}';
 end;
 
 function ExportCatalogJSON(const OutputFile: string): string;
@@ -282,7 +263,7 @@ begin
     Exit('{"ok":false,"error":"output_required","errorCode":400}');
   All := BuiltInCatalog;
   Body := '{"catalog":"Z-IconStudio built-in icon library",' +
-    '"version":"' + IconStudioVersion + '","count":' + IntToStr(Length(All)) + ',"assets":[';
+    '"version":"' + IconStudioVersion + '","count":' + IntToStr(Length(All)) + ',"assets":['; 
   for I := 0 to High(All) do
   begin
     if I > 0 then Body := Body + ',';
@@ -317,7 +298,7 @@ function SelfcheckJSON: string;
 var
   All, Nav, Arrows: TIconAssetArray;
   I: Integer;
-  OkCount, OkSearch, OkInspect, Ok: Boolean;
+  OkCount, OkSearch, OkInspect, OkImg, Ok: Boolean;
 begin
   All := BuiltInCatalog;
   OkCount := Length(All) = 20;
@@ -338,14 +319,15 @@ begin
       Nav[High(Nav)] := All[I];
     end;
   OkInspect := Length(Nav) = 5;
-  Ok := OkCount and OkSearch and OkInspect;
+  OkImg := Pos('"status":"PASS"', ImagingSelfcheckJSON) > 0;
+  Ok := OkCount and OkSearch and OkInspect and OkImg;
   Result := '{"ok":' + BoolJson(Ok) + ',"check":"selfcheck","status":"' +
     IfThenStr(Ok, 'PASS', 'FAIL') + '","checks":[' +
     '{"name":"builtin_catalog_20","ok":' + BoolJson(OkCount) + '},' +
     '{"name":"search_arrow_returns_2","ok":' + BoolJson(OkSearch) + '},' +
-    '{"name":"category_nav_returns_5","ok":' + BoolJson(OkInspect) + '}]}';
+    '{"name":"category_nav_returns_5","ok":' + BoolJson(OkInspect) + '},' +
+    '{"name":"imaging_png_ico_pipeline","ok":' + BoolJson(OkImg) + '}]}';
 end;
-
 
 function JsonGetString(const Json, Key: string): string;
 var

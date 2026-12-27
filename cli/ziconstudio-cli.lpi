@@ -60,6 +60,10 @@
                 <IsPartOfProject Value="True"/>
             </Unit>
             <Unit>
+                <Filename Value="..\src\Z.IconStudio.Imaging.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
                 <Filename Value="..\src\Z.IconStudio.Service.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>

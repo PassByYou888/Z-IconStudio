@@ -6,6 +6,9 @@ uses
   Interfaces, Forms, Z.IconStudio.Form;
 {$R *.res}
 
+var
+  IconStudioForm: TIconStudioForm;
+
 begin
   RequireDerivedFormResource := True;
   Application.Scaled := True;

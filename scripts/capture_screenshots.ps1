@@ -1,4 +1,4 @@
-# Capture the four documentation screenshots from the built GUI.
+﻿# Capture the documentation screenshots from the built v2 GUI (single-window P0 rule).
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $exe = Join-Path $repo 'bin\ziconstudio.exe'
@@ -6,8 +6,17 @@ if (-not (Test-Path -LiteralPath $exe)) { throw 'Build bin\ziconstudio.exe first
 $shots = Join-Path $repo 'assets\screenshots'
 New-Item -ItemType Directory -Force -Path $shots | Out-Null
 $cap = Join-Path $repo 'scripts\capture_window.ps1'
-& $cap -Exe $exe -Arguments '--scenario=1 --theme=light' -OutFile (Join-Path $shots '01_main_light.png') -WindowClassLike 'Window' -WindowTitleLike 'Z-IconStudio' -WaitMs 1400
-& $cap -Exe $exe -Arguments '--scenario=2 --theme=dark' -OutFile (Join-Path $shots '02_main_dark.png') -WindowClassLike 'Window' -WindowTitleLike 'Z-IconStudio' -WaitMs 1400
-& $cap -Exe $exe -Arguments '--scenario=4 --theme=light' -OutFile (Join-Path $shots '03_search_light.png') -WindowClassLike 'Window' -WindowTitleLike 'Z-IconStudio' -WaitMs 1400
-& $cap -Exe $exe -Arguments '--scenario=3 --theme=dark' -OutFile (Join-Path $shots '04_filter_dark.png') -WindowClassLike 'Window' -WindowTitleLike 'Z-IconStudio' -WaitMs 1400
+$sample = Join-Path $repo 'examples\sample-icons'
+
+& $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=1 --theme=light" -OutFile (Join-Path $shots '01_main_light.png') -WindowClassLike 'Window' -WindowTitleLike 'Workbench' -WaitMs 1800
+& $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=2 --theme=dark" -OutFile (Join-Path $shots '02_main_dark.png') -WindowClassLike 'Window' -WindowTitleLike 'Workbench' -WaitMs 1800
+& $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=3 --theme=dark" -OutFile (Join-Path $shots '03_filter_dark.png') -WindowClassLike 'Window' -WindowTitleLike 'Workbench' -WaitMs 1800
+& $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=4 --theme=light" -OutFile (Join-Path $shots '04_search_light.png') -WindowClassLike 'Window' -WindowTitleLike 'Workbench' -WaitMs 1800
+& $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=8 --theme=light" -OutFile (Join-Path $shots '05_image_editor_light.png') -WindowClassLike 'Window' -WindowTitleLike 'Editor' -WaitMs 2400
+Get-Process ziconstudio -ErrorAction SilentlyContinue | Stop-Process -Force
+& $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=9 --theme=light" -OutFile (Join-Path $shots '06_ico_compiler_light.png') -WindowClassLike 'Window' -WindowTitleLike 'Compiler' -WaitMs 2400
+Get-Process ziconstudio -ErrorAction SilentlyContinue | Stop-Process -Force
+& $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=6 --theme=dark" -OutFile (Join-Path $shots '07_group_dark.png') -WindowClassLike 'Window' -WindowTitleLike 'Workbench' -WaitMs 1800
+& $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=7 --theme=light" -OutFile (Join-Path $shots '08_empty_light.png') -WindowClassLike 'Window' -WindowTitleLike 'Workbench' -WaitMs 1800
+Get-Process ziconstudio -ErrorAction SilentlyContinue | Stop-Process -Force
 Get-ChildItem -LiteralPath $shots -Filter '*.png' | Select-Object Name, Length | Format-Table -AutoSize

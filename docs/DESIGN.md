@@ -1,68 +1,30 @@
-# Z-IconStudio 设计说明（DESIGN）
+# 设计说明 · Z-IconStudio 2.0
 
-## 1. 仓库结构
+## 分层架构
 
-```
-src/                 Pascal 源码
-  Z.IconStudio.Types.pas    数据模型、内置 20 图标元数据、JSON 转义
-  Z.IconStudio.Service.pas  CLI/MCP 共用服务层（查询、扫描、检查、导出、自检）
-  Z.IconStudio.Form.pas     LCL 主窗体逻辑（与 .lfm 成对）
-  Z.IconStudio.Form.lfm     LCL 窗体设计文件
-  ziconstudio.lpr           GUI 入口
-  ziconstudio.lpi           Lazarus 工程（pmmake 生成的 UI 工程元数据）
-cli/ziconstudio-cli.lpr     CLI 入口
-mcp/ziconstudio-mcp.lpr     MCP stdio 入口
-pmmake.pms                  PascalMake 构建定义（CLI / MCP / UI 三工程）
-scripts/                    build / smoke_test / package / capture_screenshots
-docs/                       PRODUCT / DESIGN / UI_DESIGN / CLI / MCP_API / verification
-assets/screenshots/         真实客户区截图
-examples/icons/             扫描测试用示例图标
-installer/                  install.ps1 与 register_tool.ps1
-release/                    catalog.json、stage/ 与 dist/ 发布产物
-```
+- `src/Z.IconStudio.Types.pas`：版本常量 `2.0.0`、内置 20 图标目录、JSON 转义。
+- `src/Z.IconStudio.Imaging.pas`：纯 FCL `FPImage` 图像核心，不依赖 LCL，被 GUI / CLI / MCP 共享。
+  - 内存模型 `TRgbaImage`（RGBA 顶向下）；IC0 自研解析（PNG 帧 + 32/24/8/4/1bpp BMP DIB + AND mask）与编码（≤128 用 32bpp BMP DIB，256 用 PNG 压缩层）。
+  - 读取：ICO/PNG/JPG/JPEG/BMP/GIF/TGA/TIFF；写出：ICO/PNG/JPG/BMP/TGA/TIFF。
+  - 变换：双线性预乘 alpha 缩放、裁剪、90° 旋转、翻转、亮度/对比度/灰度、fit/stretch/crop 方形适配。
+  - JSON 命令：image info / convert / resize / crop / compile ICO / extract ICO / batch convert / icon set / selfcheck。
+- `src/Z.IconStudio.Service.pas`：CLI/MCP 共用目录与能力服务（capabilities/list/search/scan/inspect/export/selfcheck），扫描结果补充 width/height/layers/hasAlpha/kind。
+- `src/Z.IconStudio.UiRender.pas`：RGBA → 32 位 TBitmap 的 alpha 混合渲染器，GUI 缩略图与预览共用。
+- `src/Z.IconStudio.Form.pas` + `.lfm`：主工作台（目录浏览、网格、检查器、操作入口）。
+- `src/Z.IconStudio.ImageEditor.pas` + `.lfm`：图像编辑器模态窗体。
+- `src/Z.IconStudio.IcoCompiler.pas` + `.lfm`：ICO 编译器模态窗体。
+- `cli/ziconstudio-cli.lpr`：15 命令；`mcp/ziconstudio-mcp.lpr`：15 个 MCP 工具。
+- `pmmake.pms`：`ZIconStudioCli`、`ZIconStudioMcp`、`ZIconStudioUI` 三工程。
 
-## 2. 入口与分层
+## 进程与文件结构
 
-- **Types**：记录 `TIconAsset`（名称、中文名、分类、格式、尺寸、标签、路径、说明、RGB 颜色）与内置目录构建。JSON 字符串统一经 `JsonEscape` 输出。
-- **Service**：无 UI 依赖的纯函数式服务层，供 CLI 与 MCP 共用：
-  - `ListAssetsJSON(Category, FormatName, Query)`：内置资源过滤。
-  - `SearchAssetsJSON(Query, Limit)`：内置资源关键词搜索。
-  - `ScanLibraryJSON(Folder)`：递归扫描外部图标目录。
-  - `InspectAssetJSON(Query)`：按名称/路径查内置资源或外部文件。
-  - `ExportCatalogJSON(OutputFile)`：导出 20 图标 catalog。
-  - `SelfcheckJSON`：内置目录、搜索、分类预置三项检查。
-- **UI**：LCL 窗体保留 Lab46 的视觉与交互结构，增加深色主题与版本标识。窗体由 `.lfm` 描述控件布局，`.pas` 仅负责事件与绘制；没有纯代码整页创建控件。
-- **CLI**：解析 Windows 宽字符命令行（`CommandLineToArgvW`），调用 Service，仅输出 UTF-8 JSON。
-- **MCP**：换行分隔 JSON-RPC 2.0 stdio；轻量扫描解析 `method/id/params/name/arguments`，不引入第三方 JSON 库。工具名和参数路由到 Service。
+- 单进程 GUI，模态对话框编辑 / 编译；不涉及多进程，无 LingoFuse/zShell 依赖。
+- 构建输出：`bin/ziconstudio.exe`、`bin/ziconstudio-cli.exe`、`bin/ziconstudio-mcp.exe`。
+- 样例：`examples/sample-icons/`（app 12 / toolbar 18 / 根目录 1，共 31 个）；`scripts/make_sample_icons.py` 用 Pillow 程序绘制基础素材，ICO 由 `ziconstudio-cli compile-ico` 生成。
 
-> 说明：内置 20 图标元数据在 UI 与 Service 中各有一套定义，分别用于 LCL 自绘图形与 CLI/MCP 查询；修改内置资源时需同步两处。v1.0.0 保持这种低耦合结构，避免 GUI 依赖服务层引入额外单元。
+## 关键设计取舍
 
-## 3. 数据流
-
-```
-CLI args ──► ziconstudio-cli ──► Service ──► JSON stdout
-MCP JSON-RPC (stdin) ──► ziconstudio-mcp ──► Service ──► JSON-RPC response (stdout)
-LCL Form ──► FAssets[0..19] 元数据 + DrawGlyph 自绘 ──► 网格 / 详情 / 预览
-```
-
-## 4. 构建与发布
-
-- `pmmake.pms` 注册 `ZIconStudioCli`、`ZIconStudioMcp`、`ZIconStudioUI` 三个工程，Release 模式输出到 `bin/`。
-- `scripts/build.ps1` 调 `pmmake --build`。
-- `scripts/smoke_test.ps1` 覆盖 CLI 7 项、扫描示例、导出、MCP 五类交互。
-- `scripts/package.ps1` 生成 `release/dist/Z-IconStudio-1.0.0-win64.zip`，内附源码、文档、截图、示例与脚本。
-- Z-UpdateCenter 索引片段位于更新中心仓库 `index/tools/z-iconstudio.json`。
-
-## 5. 平台与依赖
-
-- 依赖 Lazarus/FPC 3.2.2 与 LCL、FCL；链接系统 LCL 运行时，不随仓打包第三方 DLL。
-- 当前发布在 Windows x64 构建和验证；源码按 FPC/LCL 跨平台写法组织，但 Linux/macOS 的 GUI 外观与文件扫描路径尚未实测。
-- CLI 宽字符参数解析在 Windows 下启用，非 Windows 分支退回 `ParamStr`。
-
-## 6. 错误处理
-
-- CLI 未知命令：输出 `{"ok":false,"error":"unknown_command","errorCode":2}` 并以 2 退出。
-- 扫描目录不存在：`{"ok":false,"error":"folder_not_found","errorCode":404}`。
-- 检查空 query：`errorCode=400`；未命中返回 `found:false` 与 `error:"asset_not_found"`。
-- MCP 未知方法：JSON-RPC 错误 `-32601`；未知工具返回 `{"ok":false,"error":"unknown_tool","errorCode":404}`。
-- MCP 失败信息以普通文本内容回传（`isError:false`），由调用方读取内层 `ok` 字段判断业务结果。
+- 图像核心放纯 FCL 单元 → CLI/MCP 无需 LCL，Windows 控制台可独立运行。
+- ICO 256 用 PNG 压缩层、其余 BMP DIB → 兼容 Windows 资源管理器与常见解析器（Pillow 实测 7 图层）。
+- 缩略图懒加载并缓存为 TBitmap，主题切换时释放重建，保证透明像素背景与主题一致。
+- 文件对话框分支：编辑器另存 `.ico` 走多尺寸编译，其余按扩展名走 FPImage 写出。

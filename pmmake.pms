@@ -19,6 +19,7 @@ project ZIconStudioCli begin
   requires = 'FCL';
   source   = 'cli\ziconstudio-cli.lpr';
   unit     = 'src\Z.IconStudio.Types.pas',
+             'src\Z.IconStudio.Imaging.pas',
              'src\Z.IconStudio.Service.pas';
 end
 
@@ -29,6 +30,7 @@ project ZIconStudioMcp begin
   source   = 'mcp\ziconstudio-mcp.lpr';
   intdir   = 'Temp\dcu\ZIconStudioMcp';
   unit     = 'src\Z.IconStudio.Types.pas',
+             'src\Z.IconStudio.Imaging.pas',
              'src\Z.IconStudio.Service.pas';
 end
 
@@ -39,6 +41,10 @@ project ZIconStudioUI begin
   source   = 'src\ziconstudio.lpr';
   intdir   = 'Temp\dcu\ZIconStudioUI';
   unit     = 'src\Z.IconStudio.Form.pas',
+             'src\Z.IconStudio.ImageEditor.pas',
+             'src\Z.IconStudio.IcoCompiler.pas',
+             'src\Z.IconStudio.UiRender.pas',
              'src\Z.IconStudio.Types.pas',
+             'src\Z.IconStudio.Imaging.pas',
              'src\Z.IconStudio.Service.pas';
 end

@@ -1,8 +1,8 @@
 # Build the portable release package for Z-IconStudio.
-# Output: release/dist/Z-IconStudio-1.0.0-win64.zip (+ SHA-256 and byte size)
+# Output: release/dist/Z-IconStudio-2.0.0-win64.zip (+ SHA-256 and byte size)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$version = '1.0.0'
+$version = '2.0.0'
 $stage = Join-Path $env:TEMP ('Z-IconStudio-stage\Z-IconStudio-' + $version + '-win64')
 $dist = Join-Path $repo 'release\dist'
 $zip = Join-Path $dist ('Z-IconStudio-' + $version + '-win64.zip')
@@ -30,10 +30,15 @@ if (Test-Path -LiteralPath $catalog) {
   Copy-Item -LiteralPath $catalog -Destination (Join-Path $stage 'release\catalog.json') -Force
 }
 # Remove local build residue and capture logs from the package.
-Get-ChildItem -LiteralPath $stage -Recurse -Directory -Filter 'Temp' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
-Get-ChildItem -LiteralPath $stage -Recurse -File -Include '*.log','*.a' -ErrorAction SilentlyContinue | Remove-Item -Force
+Get-ChildItem -LiteralPath $stage -Recurse -Directory | Where-Object { $_.Name -eq 'Temp' } | Remove-Item -Recurse -Force
+Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object { $_.Extension -in @('.log','.a') } | Remove-Item -Force
 # Remove build residue from staged source folders.
-Get-ChildItem -LiteralPath $stage -Recurse -File -Include '*.o','*.ppu','*.compiled','*.lps' -ErrorAction SilentlyContinue | Remove-Item -Force
+Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object { $_.Extension -in @('.o','.ppu','.compiled','.lps') } | Remove-Item -Force
+$stagedFiles = @(Get-ChildItem -LiteralPath $stage -Recurse -File)
+if ($stagedFiles.Count -lt 50) { throw ("Staging looks incomplete: only " + $stagedFiles.Count + " files") }
+foreach ($exe in @('ziconstudio.exe','ziconstudio-cli.exe','ziconstudio-mcp.exe')) {
+  if (-not (Test-Path -LiteralPath (Join-Path $stage ('bin\' + $exe)))) { throw "Staged exe missing: $exe" }
+}
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
 $item = Get-Item -LiteralPath $zip

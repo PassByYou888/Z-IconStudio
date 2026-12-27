@@ -1,0 +1,280 @@
+object IcoCompilerForm: TIcoCompilerForm
+  Left = 120
+  Top = 80
+  Width = 820
+  Height = 600
+  Caption = 'Z-IconStudio ICO Compiler · ICO 编译器'
+  ClientHeight = 600
+  ClientWidth = 820
+  Constraints.MinHeight = 520
+  Constraints.MinWidth = 760
+  Font.Height = -15
+  Font.Quality = fqCleartypeNatural
+  Font.Name = 'Microsoft YaHei'
+  Position = poScreenCenter
+  OnCreate = FormCreate
+  OnShow = FormShow
+  LCLVersion = '4.8.0.0'
+  object PanelPreview: TPanel
+    Left = 0
+    Top = 0
+    Width = 380
+    Height = 600
+    Align = alLeft
+    BevelOuter = bvNone
+    Color = 16448255
+    ParentBackground = False
+    TabOrder = 0
+    object LabelPreview: TLabel
+      Left = 16
+      Top = 12
+      Width = 340
+      Height = 24
+      AutoSize = False
+      Caption = '源图预览'
+      Font.Height = -15
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei'
+      Font.Style = [fsBold]
+      Font.Color = 3615007
+      ParentColor = False
+      ParentFont = False
+    end
+    object PaintBoxPreview: TPaintBox
+      Left = 16
+      Top = 44
+      Width = 348
+      Height = 348
+      OnPaint = PaintBoxPreviewPaint
+    end
+    object LabelSource: TLabel
+      Left = 16
+      Top = 404
+      Width = 348
+      Height = 44
+      AutoSize = False
+      Caption = '源：—'
+      Font.Height = -12
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei'
+      Font.Color = 4210752
+      ParentColor = False
+      ParentFont = False
+      WordWrap = True
+    end
+    object LabelSummary: TLabel
+      Left = 16
+      Top = 454
+      Width = 348
+      Height = 60
+      AutoSize = False
+      Caption = '将生成：—'
+      Font.Height = -13
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei'
+      Font.Color = 4210752
+      ParentColor = False
+      ParentFont = False
+      WordWrap = True
+    end
+  end
+  object PanelOptions: TPanel
+    Left = 380
+    Top = 0
+    Width = 440
+    Height = 600
+    Align = alClient
+    BevelOuter = bvNone
+    Color = 16777215
+    ParentBackground = False
+    TabOrder = 1
+    object LabelTitle: TLabel
+      Left = 20
+      Top = 14
+      Width = 400
+      Height = 26
+      AutoSize = False
+      Caption = '多尺寸 ICO 编译'
+      Font.Height = -18
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei'
+      Font.Style = [fsBold]
+      Font.Color = 3615007
+      ParentColor = False
+      ParentFont = False
+    end
+    object LabelSub: TLabel
+      Left = 20
+      Top = 44
+      Width = 400
+      Height = 20
+      AutoSize = False
+      Caption = '勾选需要的尺寸，≤128 写入 32 位 BMP 图层，256 写入 PNG 压缩图层。'
+      Font.Height = -12
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei'
+      Font.Color = 8421504
+      ParentColor = False
+      ParentFont = False
+    end
+    object LabelSizes: TLabel
+      Left = 20
+      Top = 78
+      Width = 400
+      Height = 20
+      AutoSize = False
+      Caption = '包含尺寸（像素）'
+      Font.Height = -14
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei'
+      Font.Style = [fsBold]
+      Font.Color = 3615007
+      ParentColor = False
+      ParentFont = False
+    end
+    object CB16: TCheckBox
+      Left = 20
+      Top = 108
+      Width = 84
+      Height = 24
+      Caption = '16 × 16'
+      Checked = True
+      State = cbChecked
+      TabOrder = 0
+      OnChange = SizeChange
+    end
+    object CB24: TCheckBox
+      Left = 112
+      Top = 108
+      Width = 84
+      Height = 24
+      Caption = '24 × 24'
+      Checked = True
+      State = cbChecked
+      TabOrder = 1
+      OnChange = SizeChange
+    end
+    object CB32: TCheckBox
+      Left = 204
+      Top = 108
+      Width = 84
+      Height = 24
+      Caption = '32 × 32'
+      Checked = True
+      State = cbChecked
+      TabOrder = 2
+      OnChange = SizeChange
+    end
+    object CB48: TCheckBox
+      Left = 296
+      Top = 108
+      Width = 84
+      Height = 24
+      Caption = '48 × 48'
+      Checked = True
+      State = cbChecked
+      TabOrder = 3
+      OnChange = SizeChange
+    end
+    object CB64: TCheckBox
+      Left = 20
+      Top = 142
+      Width = 84
+      Height = 24
+      Caption = '64 × 64'
+      Checked = True
+      State = cbChecked
+      TabOrder = 4
+      OnChange = SizeChange
+    end
+    object CB128: TCheckBox
+      Left = 108
+      Top = 142
+      Width = 104
+      Height = 24
+      Caption = '128 × 128'
+      Checked = True
+      State = cbChecked
+      TabOrder = 5
+      OnChange = SizeChange
+    end
+    object CB256: TCheckBox
+      Left = 218
+      Top = 142
+      Width = 110
+      Height = 24
+      Caption = '256 × 256'
+      Checked = True
+      State = cbChecked
+      TabOrder = 6
+      OnChange = SizeChange
+    end
+    object LabelFit: TLabel
+      Left = 20
+      Top = 186
+      Width = 400
+      Height = 20
+      AutoSize = False
+      Caption = '非正方形源图适配方式'
+      Font.Height = -14
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei'
+      Font.Style = [fsBold]
+      Font.Color = 3615007
+      ParentColor = False
+      ParentFont = False
+    end
+    object ComboFit: TComboBox
+      Left = 20
+      Top = 212
+      Width = 400
+      Height = 28
+      Style = csDropDownList
+      Font.Height = -13
+      Font.Quality = fqCleartypeNatural
+      ParentFont = False
+      TabOrder = 7
+      OnChange = SizeChange
+    end
+    object BtnCompile: TButton
+      Left = 20
+      Top = 270
+      Width = 400
+      Height = 44
+      Caption = '▣ 编译并保存 ICO…'
+      Font.Height = -15
+      Font.Quality = fqCleartypeNatural
+      Font.Style = [fsBold]
+      ParentFont = False
+      TabOrder = 8
+      OnClick = BtnCompileClick
+    end
+    object BtnClose: TButton
+      Left = 20
+      Top = 326
+      Width = 400
+      Height = 36
+      Caption = '关闭'
+      Font.Height = -13
+      Font.Quality = fqCleartypeNatural
+      ParentFont = False
+      TabOrder = 9
+      OnClick = BtnCloseClick
+    end
+    object LabelResult: TLabel
+      Left = 20
+      Top = 380
+      Width = 400
+      Height = 80
+      AutoSize = False
+      Caption = '选择保存路径后开始编译。'
+      Font.Height = -13
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei'
+      Font.Color = 4210752
+      ParentColor = False
+      ParentFont = False
+      WordWrap = True
+    end
+  end
+end

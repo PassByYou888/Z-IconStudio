@@ -7,25 +7,22 @@ interface
 
 uses
   Classes, SysUtils, Types, LCLType, Graphics, Forms, Controls, StdCtrls, ExtCtrls,
-  Grids, ComCtrls, Dialogs, Clipbrd, Math;
+  Grids, ComCtrls, Dialogs, Clipbrd, Math, Z.IconStudio.Types, Z.IconStudio.Imaging,
+  Z.IconStudio.UiRender, Z.IconStudio.ImageEditor, Z.IconStudio.IcoCompiler;
 
 type
-  TGlyphKind = (gkHome, gkSearch, gkMenu, gkArrowL, gkArrowR,
-    gkPlus, gkEdit, gkTrash, gkSave, gkCopy, gkDownload,
-    gkCheck, gkClose, gkInfo, gkWarn, gkImage, gkCamera,
-    gkFolder, gkLogo, gkAvatar);
-
-  TAssetRec = record
+  TMediaRec = record
+    Path: string;
     Name: string;
-    CnName: string;
     Category: string;
     Fmt: string;
-    SizeText: string;
-    Tags: string;
-    Path: string;
-    Desc: string;
-    Glyph: TGlyphKind;
-    Color: TColor;
+    Kind: string;
+    W: Integer;
+    H: Integer;
+    Bytes: Int64;
+    Layers: Integer;
+    LayerText: string;
+    HasAlpha: Boolean;
   end;
 
   TIconStudioForm = class(TForm)
@@ -37,10 +34,12 @@ type
     PanelToolbar: TPanel;
     EditSearch: TEdit;
     ComboFormat: TComboBox;
+    BtnOpenFolder: TButton;
+    BtnRefresh: TButton;
     BtnFavOnly: TButton;
     BtnSort: TButton;
     BtnClear: TButton;
-    BtnReset: TButton;
+    BtnTheme: TButton;
     LabelToolbarHint: TLabel;
     PanelSidebar: TPanel;
     LabelSideTitle: TLabel;
@@ -52,9 +51,9 @@ type
     LabelStatFav: TLabel;
     LabelStatFormat: TLabel;
     LabelStatSort: TLabel;
-    PanelSync: TPanel;
-    LabelSyncTitle: TLabel;
-    LabelSyncSub: TLabel;
+    PanelSource: TPanel;
+    LabelSourceTitle: TLabel;
+    LabelSourceSub: TLabel;
     LabelSideTip: TLabel;
     PanelMain: TPanel;
     LabelGridTitle: TLabel;
@@ -66,12 +65,15 @@ type
     LabelSelName: TLabel;
     LabelSelCategory: TLabel;
     LabelSelFormat: TLabel;
+    LabelSelLayers: TLabel;
     PaintBoxLarge: TPaintBox;
-    LabelSelTags: TLabel;
     LabelSelPath: TLabel;
     LabelSelDesc: TLabel;
-    LabelSelUsage: TLabel;
     PanelActions: TPanel;
+    BtnEditImage: TButton;
+    BtnCompileIco: TButton;
+    BtnExtractIco: TButton;
+    BtnConvert: TButton;
     BtnFavorite: TButton;
     BtnCopyPath: TButton;
     BtnCycleSize: TButton;
@@ -82,384 +84,113 @@ type
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure EditSearchChange(Sender: TObject);
     procedure ComboFormatChange(Sender: TObject);
+    procedure BtnOpenFolderClick(Sender: TObject);
+    procedure BtnRefreshClick(Sender: TObject);
     procedure BtnFavOnlyClick(Sender: TObject);
     procedure BtnSortClick(Sender: TObject);
     procedure BtnClearClick(Sender: TObject);
-    procedure BtnResetClick(Sender: TObject);
+    procedure BtnThemeClick(Sender: TObject);
     procedure ListBoxCatsClick(Sender: TObject);
-    procedure ListBoxCatsDrawItem(Control: TWinControl; Index: Integer;
-      ARect: TRect; State: TOwnerDrawState);
     procedure GridAssetsDrawCell(Sender: TObject; ACol, ARow: Integer;
       ARect: TRect; State: TGridDrawState);
     procedure GridAssetsMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
+    procedure GridAssetsDblClick(Sender: TObject);
+    procedure PaintLargePaint(Sender: TObject);
+    procedure BtnEditImageClick(Sender: TObject);
+    procedure BtnCompileIcoClick(Sender: TObject);
+    procedure BtnExtractIcoClick(Sender: TObject);
+    procedure BtnConvertClick(Sender: TObject);
     procedure BtnFavoriteClick(Sender: TObject);
     procedure BtnCopyPathClick(Sender: TObject);
     procedure BtnCycleSizeClick(Sender: TObject);
-    procedure PaintLargePaint(Sender: TObject);
+    procedure TimerAutoTimer(Sender: TObject);
   private
-    FAssets: array[0..19] of TAssetRec;
-    FFav: array[0..19] of Boolean;
-    FVisible: array[0..19] of Integer;
+    FItems: array of TMediaRec;
+    FVisible: array of Integer;
     FVisibleCount: Integer;
-    FSelectedIdx: Integer;
-    FCatIdx: Integer;
+    FThumbs: array of TBitmap;
+    FSelectedItem: Integer;
+    FPreviewItem: Integer;
+    FPreviewOK: Boolean;
+    FPreviewImg: TRgbaImage;
+    FPreviewBmp: TBitmap;
+    FThumbSizeIdx: Integer;
+    FCats: TStringList;
+    FFFavPaths: TStringList;
+    FCatSel: string;
     FFmtFilter: string;
     FSearch: string;
     FFavOnly: Boolean;
     FSortMode: Integer;
-    FPreviewSizeIdx: Integer;
-    FUpdating: Boolean;
-    FScenario: Integer;
-    FShownOnce: Boolean;
     FDark: Boolean;
-    procedure SetupAssets;
-    procedure ApplyTheme;
-    procedure SetAsset(AIdx: Integer; const AName, ACnName, ACategory, AFmt,
-      ASize, ATags, APath, ADesc: string; AGlyph: TGlyphKind; AR, AG, AB: Byte);
-    procedure SetDefaultFavs;
+    FUpdating: Boolean;
+    FShownOnce: Boolean;
+    FScenario: Integer;
+    FStartPath: string;
+    FStartFile: string;
+    FRootPath: string;
+    FTimerAuto: TTimer;
+    FTruncated: Boolean;
+    procedure ApplyGridMetrics;
+    function ThBg: TColor;
+    function ThPanel: TColor;
+    function ThCard: TColor;
+    function ThSelBg: TColor;
+    function ThBorder: TColor;
+    function ThText: TColor;
+    function ThSub: TColor;
+    function ThGridBg: TColor;
+    function ThPreviewBg: TColor;
+    function ThAccent: TColor;
+    procedure LoadFolder(const Folder, SelectFile: string);
+    procedure FreeThumbs;
     procedure RebuildVisible;
-    procedure RefreshAll;
     procedure UpdateCatList;
     procedure UpdateToolbarState;
     procedure UpdateStats;
     procedure UpdateInspector;
     procedure UpdateStatusPanels;
     procedure SetMsg(const S: string);
+    procedure SelectItem(Idx: Integer);
     procedure ApplyScenario(N: Integer);
-    function CatNameOf(Idx: Integer): string;
-    function FormatIndex(const Fmt: string): Integer;
-    function FormatLabel: string;
+    procedure ApplyTheme;
+    procedure RefreshAll;
+    function IsFav(const Path: string): Boolean;
+    function GetThumb(AIdx: Integer): TBitmap;
+    function FmtBytes(V: Int64): string;
     function SortLabel: string;
-    function PreviewPx: Integer;
-    function FavCount: Integer;
-    function MatchSearch(AIdx: Integer; const Q: string): Boolean;
-    function IsVisibleAsset(AIdx: Integer): Boolean;
-    function UsageForCategory(const Cat: string): string;
+    function FormatLabel: string;
+    function PreviewBox: Integer;
+    procedure OpenEditorForSelected;
+    procedure OpenCompilerForSelected;
   end;
-
-var
-  IconStudioForm: TIconStudioForm;
 
 implementation
 
 {$R *.lfm}
 
-function C3(R, G, B: Byte): TColor;
-begin
-  Result := TColor(R or (G shl 8) or (B shl 16));
-end;
-
-function MixColor(Base: TColor; WhitePct: Integer): TColor;
+function MixC(Base, OverS: TColor; Pct: Integer): TColor;
 var
-  R, G, B: Integer;
+  R1, G1, B1, R2, G2, B2: Integer;
 begin
-  R := Base and $FF;
-  G := (Base shr 8) and $FF;
-  B := (Base shr 16) and $FF;
-  R := R + ((255 - R) * WhitePct) div 100;
-  G := G + ((255 - G) * WhitePct) div 100;
-  B := B + ((255 - B) * WhitePct) div 100;
-  Result := C3(R, G, B);
+  R1 := Red(Base); G1 := Green(Base); B1 := Blue(Base);
+  R2 := Red(OverS); G2 := Green(OverS); B2 := Blue(OverS);
+  R1 := (R1 * (100 - Pct) + R2 * Pct) div 100;
+  G1 := (G1 * (100 - Pct) + G2 * Pct) div 100;
+  B1 := (B1 * (100 - Pct) + B2 * Pct) div 100;
+  Result := TColor(R1 or (G1 shl 8) or (B1 shl 16));
 end;
 
-var
-  GDarkTheme: Boolean = False;
-
-function IsDarkTheme: Boolean;
+function TIconStudioForm.SortLabel: string;
 begin
-  Result := GDarkTheme;
-end;
-
-function ThBg: TColor;
-begin
-  if IsDarkTheme then Result := C3(15, 23, 42) else Result := C3(246, 248, 251);
-end;
-
-function ThPanel: TColor;
-begin
-  if IsDarkTheme then Result := C3(17, 24, 39) else Result := C3(255, 255, 255);
-end;
-
-function ThCard: TColor;
-begin
-  if IsDarkTheme then Result := C3(30, 41, 59) else Result := C3(255, 255, 255);
-end;
-
-function ThSelBg: TColor;
-begin
-  if IsDarkTheme then Result := C3(30, 58, 95) else Result := C3(232, 242, 255);
-end;
-
-function ThBorder: TColor;
-begin
-  if IsDarkTheme then Result := C3(51, 65, 85) else Result := C3(216, 224, 235);
-end;
-
-function ThText: TColor;
-begin
-  if IsDarkTheme then Result := C3(226, 232, 240) else Result := C3(15, 23, 42);
-end;
-
-function ThSub: TColor;
-begin
-  if IsDarkTheme then Result := C3(148, 163, 184) else Result := C3(100, 116, 139);
-end;
-
-function ThGridBg: TColor;
-begin
-  if IsDarkTheme then Result := C3(15, 23, 42) else Result := C3(246, 248, 251);
-end;
-
-function ThPreviewBg: TColor;
-begin
-  if IsDarkTheme then Result := C3(17, 24, 39) else Result := C3(248, 250, 252);
-end;
-
-function ThLine: TColor;
-begin
-  if IsDarkTheme then Result := C3(51, 65, 85) else Result := C3(226, 232, 240);
-end;
-
-function ThAccent: TColor;
-begin
-  if IsDarkTheme then Result := C3(96, 165, 250) else Result := C3(37, 99, 235);
-end;
-function PtAt(CX, CY, S, X, Y: Integer): TPoint;
-begin
-  Result.X := CX + (X * S) div 100;
-  Result.Y := CY + (Y * S) div 100;
-end;
-
-procedure DrawGlyph(ACanvas: TCanvas; CX, CY, S: Integer; G: TGlyphKind; AColor: TColor);
-
-  function P(X, Y: Integer): TPoint;
-  begin
-    Result := PtAt(CX, CY, S, X, Y);
-  end;
-
-  procedure Line2(X1, Y1, X2, Y2: Integer);
-  begin
-    ACanvas.MoveTo(P(X1, Y1).X, P(X1, Y1).Y);
-    ACanvas.LineTo(P(X2, Y2).X, P(X2, Y2).Y);
-  end;
-
-  procedure Dot(X, Y, R: Integer);
-  begin
-    ACanvas.Brush.Style := bsSolid;
-    ACanvas.Brush.Color := AColor;
-    ACanvas.Ellipse(P(X - R, Y - R).X, P(X - R, Y - R).Y,
-      P(X + R, Y + R).X, P(X + R, Y + R).Y);
-    ACanvas.Brush.Style := bsClear;
-  end;
-
-begin
-  ACanvas.Pen.Color := AColor;
-  ACanvas.Pen.Width := Max(2, S div 11);
-  ACanvas.Brush.Style := bsClear;
-
-  case G of
-    gkHome:
-      begin
-        ACanvas.Polyline([P(-78, -6), P(0, -78), P(78, -6)]);
-        ACanvas.Rectangle(P(-62, -6).X, P(-62, -6).Y, P(62, 72).X, P(62, 72).Y);
-        ACanvas.Rectangle(P(-18, 22).X, P(-18, 22).Y, P(18, 72).X, P(18, 72).Y);
-      end;
-    gkSearch:
-      begin
-        ACanvas.Ellipse(P(-78, -78).X, P(-78, -78).Y, P(12, 12).X, P(12, 12).Y);
-        Line2(8, 8, 78, 78);
-      end;
-    gkMenu:
-      begin
-        Line2(-75, -54, 75, -54);
-        Line2(-75, 0, 75, 0);
-        Line2(-75, 54, 75, 54);
-      end;
-    gkArrowL:
-      begin
-        Line2(78, 0, -78, 0);
-        ACanvas.Polyline([P(-28, -46), P(-78, 0), P(-28, 46)]);
-      end;
-    gkArrowR:
-      begin
-        Line2(-78, 0, 78, 0);
-        ACanvas.Polyline([P(28, -46), P(78, 0), P(28, 46)]);
-      end;
-    gkPlus:
-      begin
-        ACanvas.Ellipse(P(-78, -78).X, P(-78, -78).Y, P(78, 78).X, P(78, 78).Y);
-        Line2(-42, 0, 42, 0);
-        Line2(0, -42, 0, 42);
-      end;
-    gkEdit:
-      begin
-        ACanvas.Polyline([P(-64, 64), P(46, -54), P(70, -28), P(-40, 80),
-          P(-78, 90), P(-64, 64)]);
-        Line2(24, -34, 48, -10);
-      end;
-    gkTrash:
-      begin
-        Line2(-72, -48, 72, -48);
-        ACanvas.Rectangle(P(-18, -72).X, P(-18, -72).Y, P(18, -48).X, P(18, -48).Y);
-        ACanvas.Polyline([P(-50, -48), P(-40, 78), P(40, 78), P(50, -48)]);
-        Line2(-18, -26, -18, 56);
-        Line2(18, -26, 18, 56);
-      end;
-    gkSave:
-      begin
-        ACanvas.Rectangle(P(-72, -72).X, P(-72, -72).Y, P(72, 72).X, P(72, 72).Y);
-        ACanvas.Rectangle(P(-38, -72).X, P(-38, -72).Y, P(30, -28).X, P(30, -28).Y);
-        ACanvas.Rectangle(P(-44, 16).X, P(-44, 16).Y, P(44, 72).X, P(44, 72).Y);
-      end;
-    gkCopy:
-      begin
-        ACanvas.Rectangle(P(-70, -72).X, P(-70, -72).Y, P(22, -4).X, P(22, -4).Y);
-        ACanvas.Rectangle(P(-22, -6).X, P(-22, -6).Y, P(70, 76).X, P(70, 76).Y);
-      end;
-    gkDownload:
-      begin
-        Line2(0, -78, 0, 20);
-        ACanvas.Polyline([P(-38, -14), P(0, 24), P(38, -14)]);
-        ACanvas.Polyline([P(-70, 52), P(-70, 78), P(70, 78), P(70, 52)]);
-      end;
-    gkCheck:
-      ACanvas.Polyline([P(-76, 2), P(-20, 58), P(78, -56)]);
-    gkClose:
-      begin
-        Line2(-62, -62, 62, 62);
-        Line2(62, -62, -62, 62);
-      end;
-    gkInfo:
-      begin
-        ACanvas.Ellipse(P(-78, -78).X, P(-78, -78).Y, P(78, 78).X, P(78, 78).Y);
-        Line2(0, -26, 0, 48);
-        Dot(0, -52, 9);
-      end;
-    gkWarn:
-      begin
-        ACanvas.Polyline([P(0, -78), P(82, 68), P(-82, 68), P(0, -78)]);
-        Line2(0, -30, 0, 24);
-        Dot(0, 48, 8);
-      end;
-    gkImage:
-      begin
-        ACanvas.Rectangle(P(-80, -62).X, P(-80, -62).Y, P(80, 62).X, P(80, 62).Y);
-        ACanvas.Ellipse(P(-56, -42).X, P(-56, -42).Y, P(-28, -14).X, P(-28, -14).Y);
-        ACanvas.Polyline([P(-66, 46), P(-18, -2), P(8, 22), P(38, -8), P(76, 42)]);
-      end;
-    gkCamera:
-      begin
-        ACanvas.Rectangle(P(-80, -34).X, P(-80, -34).Y, P(80, 64).X, P(80, 64).Y);
-        ACanvas.Polyline([P(-34, -34), P(-20, -58), P(20, -58), P(34, -34)]);
-        ACanvas.Ellipse(P(-30, -12).X, P(-30, -12).Y, P(30, 48).X, P(30, 48).Y);
-      end;
-    gkFolder:
-      ACanvas.Polyline([P(-82, -58), P(-24, -58), P(-4, -34), P(82, -34),
-        P(82, 68), P(-82, 68), P(-82, -58)]);
-    gkLogo:
-      begin
-        ACanvas.Polyline([P(0, -82), P(82, 0), P(0, 82), P(-82, 0), P(0, -82)]);
-        ACanvas.Polyline([P(0, -42), P(42, 0), P(0, 42), P(-42, 0), P(0, -42)]);
-      end;
-    gkAvatar:
-      begin
-        ACanvas.Ellipse(P(-35, -82).X, P(-35, -82).Y, P(35, -12).X, P(35, -12).Y);
-        ACanvas.Polyline([P(-78, 78), P(-66, 40), P(-40, 24), P(0, 18),
-          P(40, 24), P(66, 40), P(78, 78), P(-78, 78)]);
-      end;
-  end;
-end;
-
-procedure TIconStudioForm.SetAsset(AIdx: Integer; const AName, ACnName, ACategory, AFmt,
-  ASize, ATags, APath, ADesc: string; AGlyph: TGlyphKind; AR, AG, AB: Byte);
-begin
-  FAssets[AIdx].Name := AName;
-  FAssets[AIdx].CnName := ACnName;
-  FAssets[AIdx].Category := ACategory;
-  FAssets[AIdx].Fmt := AFmt;
-  FAssets[AIdx].SizeText := ASize;
-  FAssets[AIdx].Tags := ATags;
-  FAssets[AIdx].Path := APath;
-  FAssets[AIdx].Desc := ADesc;
-  FAssets[AIdx].Glyph := AGlyph;
-  FAssets[AIdx].Color := C3(AR, AG, AB);
-end;
-
-procedure TIconStudioForm.SetupAssets;
-begin
-  SetAsset(0, 'home', '首页', '导航', 'SVG', '24 × 24', '主页,导航,房子',
-    'assets/nav/home.svg', '返回首页的通用入口图标。', gkHome, 37, 99, 235);
-  SetAsset(1, 'search', '搜索', '导航', 'PNG', '24 × 24', '查找,放大镜,筛选',
-    'assets/nav/search.png', '全局搜索与顶部筛选输入框。', gkSearch, 59, 130, 246);
-  SetAsset(2, 'menu', '菜单', '导航', 'ICO', '24 × 24', '汉堡,导航,折叠',
-    'assets/nav/menu.ico', '移动端与侧栏导航展开入口。', gkMenu, 71, 85, 105);
-  SetAsset(3, 'arrow-left', '返回', '导航', 'SVG', '24 × 24', '左箭头,返回,上一步',
-    'assets/nav/arrow-left.svg', '返回上一级页面或上一步操作。', gkArrowL, 14, 116, 144);
-  SetAsset(4, 'arrow-right', '前进', '导航', 'SVG', '24 × 24', '右箭头,前进,下一步',
-    'assets/nav/arrow-right.svg', '前进到下一步或下一项。', gkArrowR, 14, 116, 144);
-  SetAsset(5, 'plus', '新增', '操作', 'SVG', '24 × 24', '添加,新建,加号',
-    'assets/action/plus.svg', '新建条目或打开创建面板。', gkPlus, 22, 163, 74);
-  SetAsset(6, 'edit', '编辑', '操作', 'SVG', '24 × 24', '修改,铅笔,重命名',
-    'assets/action/edit.svg', '编辑当前选中的资源或记录。', gkEdit, 37, 99, 235);
-  SetAsset(7, 'trash', '删除', '操作', 'PNG', '24 × 24', '移除,回收站,清空',
-    'assets/action/trash.png', '删除当前选中项或清空列表。', gkTrash, 220, 38, 38);
-  SetAsset(8, 'save', '保存', '操作', 'SVG', '24 × 24', '存储,磁盘,写入',
-    'assets/action/save.svg', '保存当前更改到本地存储。', gkSave, 37, 99, 235);
-  SetAsset(9, 'copy', '复制', '操作', 'SVG', '24 × 24', '拷贝,剪贴板,副本',
-    'assets/action/copy.svg', '复制路径或创建资源副本。', gkCopy, 79, 70, 229);
-  SetAsset(10, 'download', '下载', '操作', 'PNG', '24 × 24', '导出,向下箭头,拉取',
-    'assets/action/download.png', '下载或导出当前图标资源。', gkDownload, 14, 165, 233);
-  SetAsset(11, 'check', '成功', '状态', 'SVG', '24 × 24', '通过,勾选,完成',
-    'assets/status/check.svg', '操作成功与校验通过状态。', gkCheck, 22, 163, 74);
-  SetAsset(12, 'close', '关闭', '状态', 'SVG', '24 × 24', '错误,失败,叉号',
-    'assets/status/close.svg', '关闭弹层或表示操作失败。', gkClose, 220, 38, 38);
-  SetAsset(13, 'info', '信息', '状态', 'SVG', '24 × 24', '提示,关于,说明',
-    'assets/status/info.svg', '信息提示与字段说明。', gkInfo, 37, 99, 235);
-  SetAsset(14, 'warning', '警告', '状态', 'PNG', '24 × 24', '警示,风险,感叹号',
-    'assets/status/warning.png', '风险提示与需要确认的操作。', gkWarn, 217, 119, 6);
-  SetAsset(15, 'image', '图片', '媒体', 'SVG', '48 × 48', '图像,相册,媒体',
-    'assets/media/image.svg', '图片资源与媒体占位图。', gkImage, 124, 58, 237);
-  SetAsset(16, 'camera', '相机', '媒体', 'PNG', '48 × 48', '拍照,镜头,采集',
-    'assets/media/camera.png', '截图与相机采集入口。', gkCamera, 13, 148, 136);
-  SetAsset(17, 'folder', '文件夹', '媒体', 'SVG', '24 × 24', '目录,文件,归档',
-    'assets/media/folder.svg', '目录、文件与归档入口。', gkFolder, 202, 138, 4);
-  SetAsset(18, 'logo-mark', '品牌标识', '品牌', 'ICO', '48 × 48', 'logo,品牌,标识',
-    'assets/brand/logo-mark.ico', 'Z 系设计系统品牌主标识。', gkLogo, 147, 51, 234);
-  SetAsset(19, 'avatar', '用户头像', '品牌', 'ICO', '48 × 48', '用户,头像,个人中心',
-    'assets/brand/avatar.ico', '用户头像与个人中心入口。', gkAvatar, 219, 39, 119);
-end;
-
-procedure TIconStudioForm.SetDefaultFavs;
-var
-  I: Integer;
-begin
-  for I := 0 to 19 do
-    FFav[I] := False;
-  FFav[0] := True;
-  FFav[15] := True;
-  FFav[18] := True;
-end;
-
-function TIconStudioForm.CatNameOf(Idx: Integer): string;
-begin
-  case Idx of
-    1: Result := '导航';
-    2: Result := '操作';
-    3: Result := '状态';
-    4: Result := '媒体';
-    5: Result := '品牌';
+  case FSortMode of
+    1: Result := '名称 A→Z';
+    2: Result := '名称 Z→A';
+    3: Result := '大小从大到小';
   else
-    Result := '全部';
+    Result := '默认';
   end;
-end;
-
-function TIconStudioForm.FormatIndex(const Fmt: string): Integer;
-begin
-  if Fmt = 'SVG' then Result := 1
-  else if Fmt = 'PNG' then Result := 2
-  else if Fmt = 'ICO' then Result := 3
-  else Result := 0;
 end;
 
 function TIconStudioForm.FormatLabel: string;
@@ -467,101 +198,351 @@ begin
   if FFmtFilter = '' then Result := '全部' else Result := FFmtFilter;
 end;
 
-function TIconStudioForm.SortLabel: string;
+function TIconStudioForm.PreviewBox: Integer;
 begin
-  case FSortMode of
-    1: Result := '名称 A→Z';
-    2: Result := '分类优先';
+  case FThumbSizeIdx of
+    0: Result := 64;
+    2: Result := 128;
   else
-    Result := '默认';
+    Result := 96;
   end;
 end;
 
-function TIconStudioForm.PreviewPx: Integer;
+function TIconStudioForm.FmtBytes(V: Int64): string;
 begin
-  case FPreviewSizeIdx of
-    1: Result := 72;
-    2: Result := 96;
+  if V >= 1024 * 1024 then
+    Result := Format('%.1f MB', [V / 1048576.0])
+  else if V >= 1024 then
+    Result := Format('%.1f KB', [V / 1024.0])
   else
-    Result := 48;
+    Result := IntToStr(V) + ' B';
+end;
+
+function TIconStudioForm.IsFav(const Path: string): Boolean;
+begin
+  Result := FFFavPaths.IndexOf(Path) >= 0;
+end;
+
+function TIconStudioForm.GetThumb(AIdx: Integer): TBitmap;
+var
+  Img: TRgbaImage;
+  Err: string;
+  Box, DW, DH: Integer;
+  Sc: Double;
+begin
+  Result := nil;
+  if (AIdx < 0) or (AIdx >= Length(FItems)) then Exit;
+  if FThumbs[AIdx] <> nil then Exit(FThumbs[AIdx]);
+  if FItems[AIdx].Fmt = 'SVG' then Exit;
+  if not LoadImageFile(FItems[AIdx].Path, Img, Err) then Exit;
+  Box := PreviewBox;
+  Sc := Min(Box / Max(1, Img.Width), Box / Max(1, Img.Height));
+  if Sc > 1 then Sc := 1;
+  DW := Max(1, Round(Img.Width * Sc));
+  DH := Max(1, Round(Img.Height * Sc));
+  FThumbs[AIdx] := RgbaToBitmap(Img, DW, DH, ThPreviewBg);
+  Result := FThumbs[AIdx];
+end;
+
+procedure TIconStudioForm.FreeThumbs;
+var
+  I: Integer;
+begin
+  for I := 0 to High(FThumbs) do
+    if FThumbs[I] <> nil then FreeAndNil(FThumbs[I]);
+  FThumbs := nil;
+end;
+
+{ ---------- theme ---------- }
+
+function TIconStudioForm.ThBg: TColor;
+begin
+  if FDark then Result := $1F1A19 else Result := $FAF6F5;
+end;
+
+function TIconStudioForm.ThPanel: TColor;
+begin
+  if FDark then Result := $2C2523 else Result := $FFFFFF;
+end;
+
+function TIconStudioForm.ThCard: TColor;
+begin
+  if FDark then Result := $372E2B else Result := $FFFFFF;
+end;
+
+function TIconStudioForm.ThSelBg: TColor;
+begin
+  if FDark then Result := $5A3B24 else Result := $FFF2EA;
+end;
+
+function TIconStudioForm.ThBorder: TColor;
+begin
+  if FDark then Result := $4A3E3A else Result := $EAE1DD;
+end;
+
+function TIconStudioForm.ThText: TColor;
+begin
+  if FDark then Result := $F8F4F2 else Result := $37291F;
+end;
+
+function TIconStudioForm.ThSub: TColor;
+begin
+  if FDark then Result := $B2A19A else Result := $80726B;
+end;
+
+function TIconStudioForm.ThGridBg: TColor;
+begin
+  if FDark then Result := $1F1A19 else Result := $FAF6F5;
+end;
+
+function TIconStudioForm.ThPreviewBg: TColor;
+begin
+  if FDark then Result := $27201E else Result := $F8F4F3;
+end;
+
+function TIconStudioForm.ThAccent: TColor;
+begin
+  Result := $EB6325;
+end;
+
+procedure TIconStudioForm.ApplyTheme;
+var
+  P: TColor;
+  T: TColor;
+begin
+  P := ThPanel;
+  T := ThText;
+  Self.Color := ThBg;
+  PanelToolbar.Color := P;
+  PanelSidebar.Color := P;
+  PanelMain.Color := ThBg;
+  PanelRight.Color := P;
+  PanelSource.Color := ThPreviewBg;
+  PanelActions.Color := ThPreviewBg;
+  LabelTitle.Font.Color := $F7FAFF;
+  LabelSub.Font.Color := $C7D2E8;
+  LabelGridTitle.Font.Color := T;
+  LabelGridSummary.Font.Color := ThSub;
+  LabelSideTitle.Font.Color := T;
+  LabelSideSub.Font.Color := ThSub;
+  LabelOverviewTitle.Font.Color := T;
+  LabelStatTotal.Font.Color := ThSub;
+  LabelStatVisible.Font.Color := ThSub;
+  LabelStatFav.Font.Color := ThSub;
+  LabelStatFormat.Font.Color := ThSub;
+  LabelStatSort.Font.Color := ThSub;
+  LabelSourceTitle.Font.Color := T;
+  LabelSourceSub.Font.Color := ThSub;
+  LabelSideTip.Font.Color := ThSub;
+  LabelInspectorTitle.Font.Color := T;
+  LabelSelName.Font.Color := T;
+  LabelSelCategory.Font.Color := ThSub;
+  LabelSelFormat.Font.Color := ThSub;
+  LabelSelLayers.Font.Color := ThSub;
+  LabelSelPath.Font.Color := ThSub;
+  LabelSelDesc.Font.Color := ThSub;
+  LabelRightTip.Font.Color := ThSub;
+  LabelEmpty.Font.Color := ThSub;
+  LabelToolbarHint.Font.Color := ThSub;
+  EditSearch.Color := ThPreviewBg;
+  EditSearch.Font.Color := T;
+  ComboFormat.Color := ThPreviewBg;
+  ComboFormat.Font.Color := T;
+  ListBoxCats.Color := ThPreviewBg;
+  ListBoxCats.Font.Color := T;
+  GridAssets.Color := ThGridBg;
+  if FDark then
+    BtnTheme.Caption := '◑ 浅色'
+  else
+    BtnTheme.Caption := '◐ 深色';
+  LabelSideTip.Caption := '操作说明：' + LineEnding +
+    '• 单击磁贴选择，双击打开图像编辑器' + LineEnding +
+    '• F 收藏 / 取消收藏，C 复制完整路径' + LineEnding +
+    '• 支持启动参数 --path=<目录> 与 --file=<文件>';
+end;
+
+{ ---------- data ---------- }
+
+procedure TIconStudioForm.LoadFolder(const Folder, SelectFile: string);
+var
+  List: TStringList;
+  I, P1: Integer;
+  Full, Rel, Cat, Ext, Fmt, BaseN: string;
+  Meta: TImageMeta;
+  Size: Int64;
+  FS: TFileStream;
+  FoundIdx: Integer;
+begin
+  FreeThumbs;
+  SetLength(FItems, 0);
+  FVisibleCount := 0;
+  FSelectedItem := -1;
+  FPreviewItem := -1;
+  FPreviewOK := False;
+  FTruncated := False;
+  FCats.Clear;
+  FRootPath := ExcludeTrailingPathDelimiter(ExpandFileName(Folder));
+  if (FRootPath = '') or (not DirectoryExists(FRootPath)) then
+  begin
+    ApplyTheme;
+    RefreshAll;
+    SetMsg('目录不存在：' + Folder);
+    Exit;
   end;
-end;
+  List := TStringList.Create;
+  try
+    ScanMediaFiles(FRootPath, List, 2001);
+    if List.Count > 2000 then
+    begin
+      FTruncated := True;
+      while List.Count > 2000 do List.Delete(List.Count - 1);
+    end;
+    SetLength(FItems, List.Count);
+    SetLength(FThumbs, List.Count);
+    for I := 0 to List.Count - 1 do
+    begin
+      Full := ExpandFileName(List[I]);
+      Ext := LowerCase(ExtractFileExt(Full));
+      if (not IsSupportedMedia(Full)) and (Ext <> '.svg') then
+      begin
+        FItems[I].Path := '';
+        Continue;
+      end;
+      Fmt := DetectImageFormat(Full);
+      if (Fmt = '') or (Fmt = 'UNKNOWN') then
+      begin
+        if Ext = '.svg' then Fmt := 'SVG'
+        else if (Ext = '.jpg') or (Ext = '.jpeg') then Fmt := 'JPG'
+        else if (Ext = '.tif') or (Ext = '.tiff') then Fmt := 'TIFF'
+        else Fmt := UpperCase(Copy(Ext, 2, 8));
+      end;
+      if Fmt = 'JPEG' then Fmt := 'JPG';
+      if Fmt = 'TIF' then Fmt := 'TIFF';
 
-function TIconStudioForm.FavCount: Integer;
-var
-  I: Integer;
-begin
-  Result := 0;
-  for I := 0 to 19 do
-    if FFav[I] then Inc(Result);
-end;
+      Rel := ExtractRelativePath(IncludeTrailingPathDelimiter(FRootPath), Full);
+      P1 := Pos(PathDelim, Rel);
+      if P1 > 0 then
+        Cat := Copy(Rel, 1, P1 - 1)
+      else
+        Cat := '根目录';
+      if FCats.IndexOf(Cat) < 0 then FCats.Add(Cat);
 
-function TIconStudioForm.UsageForCategory(const Cat: string): string;
-begin
-  if Cat = '导航' then Result := '导航栏、面包屑与侧边菜单。'
-  else if Cat = '操作' then Result := '工具栏、列表行操作与右键菜单。'
-  else if Cat = '状态' then Result := '表单校验、通知条与结果页。'
-  else if Cat = '媒体' then Result := '空状态、媒体库与上传入口。'
-  else if Cat = '品牌' then Result := '登录页、启动页与品牌标识位。'
-  else Result := '通用界面场景。';
-end;
+      BaseN := ChangeFileExt(ExtractFileName(Full), '');
+      Size := 0;
+      try
+        FS := TFileStream.Create(Full, fmOpenRead or fmShareDenyNone);
+        try
+          Size := FS.Size;
+        finally
+          FS.Free;
+        end;
+      except
+        Size := 0;
+      end;
 
-function TIconStudioForm.MatchSearch(AIdx: Integer; const Q: string): Boolean;
-var
-  Hay: string;
-begin
-  if Q = '' then
-    Exit(True);
-  Hay := LowerCase(FAssets[AIdx].Name + ' ' + FAssets[AIdx].CnName + ' ' +
-    FAssets[AIdx].Category + ' ' + FAssets[AIdx].Fmt + ' ' +
-    FAssets[AIdx].SizeText + ' ' + FAssets[AIdx].Tags + ' ' + FAssets[AIdx].Path);
-  Result := Pos(Q, Hay) > 0;
-end;
+      FItems[I].Path := Full;
+      FItems[I].Name := BaseN;
+      FItems[I].Category := Cat;
+      FItems[I].Fmt := Fmt;
+      FItems[I].Bytes := Size;
+      FItems[I].W := 0;
+      FItems[I].H := 0;
+      FItems[I].Layers := 0;
+      FItems[I].LayerText := '';
+      FItems[I].HasAlpha := False;
+      if Fmt = 'SVG' then
+      begin
+        FItems[I].Kind := 'vector';
+      end
+      else
+      begin
+        if ReadImageMeta(Full, Meta) then
+        begin
+          FItems[I].W := Meta.Width;
+          FItems[I].H := Meta.Height;
+          FItems[I].Kind := Meta.Kind;
+          FItems[I].Layers := Meta.Layers;
+          FItems[I].LayerText := Meta.LayerText;
+          FItems[I].HasAlpha := Meta.HasAlpha;
+        end
+        else
+        begin
+          TryReadImageSize(Full, FItems[I].W, FItems[I].H);
+          if Fmt = 'ICO' then FItems[I].Kind := 'icon' else FItems[I].Kind := 'image';
+        end;
+      end;
+    end;
+  finally
+    List.Free;
+  end;
 
-function TIconStudioForm.IsVisibleAsset(AIdx: Integer): Boolean;
-var
-  I: Integer;
-begin
-  Result := False;
-  for I := 0 to FVisibleCount - 1 do
-    if FVisible[I] = AIdx then
-      Exit(True);
+  FoundIdx := -1;
+  if SelectFile <> '' then
+  begin
+    BaseN := ExpandFileName(SelectFile);
+    for I := 0 to High(FItems) do
+      if SameText(FItems[I].Path, BaseN) then
+      begin
+        FoundIdx := I;
+        Break;
+      end;
+  end;
+
+  FCatSel := '';
+  FFmtFilter := '';
+  FSearch := '';
+  FFavOnly := False;
+  FSortMode := 0;
+  FSelectedItem := FoundIdx;
+  RefreshAll;
+  if FoundIdx >= 0 then SelectItem(FoundIdx);
+  SetMsg(Format('已载入目录：%s（%d 个资源）', [FRootPath, Length(FItems)]));
 end;
 
 procedure TIconStudioForm.RebuildVisible;
 var
-  I, J, Tmp: Integer;
-  Cat: string;
+  I, J, Tmp, N: Integer;
+  Rec: TMediaRec;
+  Hay, Q: string;
+  Include: Boolean;
   NeedSwap: Boolean;
 begin
-  Cat := CatNameOf(FCatIdx);
-  FVisibleCount := 0;
-  for I := 0 to 19 do
+  SetLength(FVisible, Length(FItems));
+  N := 0;
+  Q := LowerCase(Trim(FSearch));
+  for I := 0 to High(FItems) do
   begin
-    if (FCatIdx <> 0) and (FAssets[I].Category <> Cat) then
+    if FItems[I].Path = '' then Continue;
+    if FCatSel = '*' then
+    begin
+      if not IsFav(FItems[I].Path) then Continue;
+    end
+    else if (FCatSel <> '') and (FItems[I].Category <> FCatSel) then
       Continue;
-    if (FFmtFilter <> '') and (FAssets[I].Fmt <> FFmtFilter) then
-      Continue;
-    if FFavOnly and (not FFav[I]) then
-      Continue;
-    if not MatchSearch(I, FSearch) then
-      Continue;
-    FVisible[FVisibleCount] := I;
-    Inc(FVisibleCount);
+    if (FFmtFilter <> '') and (FItems[I].Fmt <> FFmtFilter) then Continue;
+    if FFavOnly and (not IsFav(FItems[I].Path)) then Continue;
+    if Q <> '' then
+    begin
+      Hay := LowerCase(FItems[I].Name + ' ' + FItems[I].Category + ' ' +
+        FItems[I].Fmt + ' ' + FItems[I].Path);
+      if Pos(Q, Hay) <= 0 then Continue;
+    end;
+    FVisible[N] := I;
+    Inc(N);
   end;
+  FVisibleCount := N;
 
   if FSortMode <> 0 then
   begin
     for I := 0 to FVisibleCount - 2 do
       for J := 0 to FVisibleCount - 2 - I do
       begin
-        if FSortMode = 1 then
-          NeedSwap := CompareText(FAssets[FVisible[J]].Name, FAssets[FVisible[J + 1]].Name) > 0
-        else
-        begin
-          NeedSwap := CompareText(FAssets[FVisible[J]].Category, FAssets[FVisible[J + 1]].Category) > 0;
-          if not NeedSwap then
-            NeedSwap := CompareText(FAssets[FVisible[J]].Name, FAssets[FVisible[J + 1]].Name) > 0;
+        Rec := FItems[FVisible[J]];
+        NeedSwap := False;
+        case FSortMode of
+          1: NeedSwap := CompareText(FItems[FVisible[J]].Name, FItems[FVisible[J + 1]].Name) > 0;
+          2: NeedSwap := CompareText(FItems[FVisible[J]].Name, FItems[FVisible[J + 1]].Name) < 0;
+          3: NeedSwap := FItems[FVisible[J]].Bytes < FItems[FVisible[J + 1]].Bytes;
         end;
         if NeedSwap then
         begin
@@ -572,47 +553,58 @@ begin
       end;
   end;
 
-  if (FSelectedIdx >= 0) and (not IsVisibleAsset(FSelectedIdx)) then
-    FSelectedIdx := -1;
-  if (FSelectedIdx < 0) and (FVisibleCount > 0) then
-    FSelectedIdx := FVisible[0];
-  if FVisibleCount = 0 then
-    FSelectedIdx := -1;
+  Include := False;
+  if FSelectedItem >= 0 then
+    for I := 0 to FVisibleCount - 1 do
+      if FVisible[I] = FSelectedItem then begin Include := True; Break; end;
+  if (not Include) then
+  begin
+    if FVisibleCount > 0 then FSelectedItem := FVisible[0]
+    else FSelectedItem := -1;
+  end;
 end;
 
 procedure TIconStudioForm.UpdateCatList;
 var
-  Counts: array[0..5] of Integer;
-  I, CatIdx: Integer;
-  Cat: string;
+  I, Total, FavN: Integer;
+  Counts: TStringList;
+  C: string;
+  Cnt: Integer;
 begin
-  for I := 0 to 5 do
-    Counts[I] := 0;
-  Counts[0] := 20;
-  for I := 0 to 19 do
-  begin
-    if FAssets[I].Category = '导航' then CatIdx := 1
-    else if FAssets[I].Category = '操作' then CatIdx := 2
-    else if FAssets[I].Category = '状态' then CatIdx := 3
-    else if FAssets[I].Category = '媒体' then CatIdx := 4
-    else if FAssets[I].Category = '品牌' then CatIdx := 5
-    else CatIdx := 0;
-    if CatIdx > 0 then Inc(Counts[CatIdx]);
-  end;
-  FUpdating := True;
-  ListBoxCats.Items.BeginUpdate;
+  Counts := TStringList.Create;
   try
-    ListBoxCats.Items.Clear;
-    ListBoxCats.Items.Add(Format('全部 (%d)', [Counts[0]]));
-    for I := 1 to 5 do
+    Total := 0; FavN := 0;
+    for I := 0 to High(FItems) do
     begin
-      Cat := CatNameOf(I);
-      ListBoxCats.Items.Add(Format('%s (%d)', [Cat, Counts[I]]));
+      if FItems[I].Path = '' then Continue;
+      Inc(Total);
+      if IsFav(FItems[I].Path) then Inc(FavN);
+      C := FItems[I].Category;
+      if Counts.IndexOfName(C) < 0 then Counts.Add(C + '=0');
+      Cnt := StrToIntDef(Counts.Values[C], 0) + 1;
+      Counts.Values[C] := IntToStr(Cnt);
     end;
-    ListBoxCats.ItemIndex := FCatIdx;
+    FUpdating := True;
+    ListBoxCats.Items.BeginUpdate;
+    try
+      ListBoxCats.Items.Clear;
+      ListBoxCats.Items.Add(Format('全部 (%d)', [Total]));
+      ListBoxCats.Items.Add(Format('★ 收藏 (%d)', [FavN]));
+      for I := 0 to FCats.Count - 1 do
+        ListBoxCats.Items.Add(Format('%s (%d)', [FCats[I], StrToIntDef(Counts.Values[FCats[I]], 0)]));
+      if FCatSel = '' then ListBoxCats.ItemIndex := 0
+      else if FCatSel = '*' then ListBoxCats.ItemIndex := 1
+      else
+      begin
+        I := FCats.IndexOf(FCatSel);
+        if I >= 0 then ListBoxCats.ItemIndex := I + 2 else ListBoxCats.ItemIndex := 0;
+      end;
+    finally
+      ListBoxCats.Items.EndUpdate;
+      FUpdating := False;
+    end;
   finally
-    ListBoxCats.Items.EndUpdate;
-    FUpdating := False;
+    Counts.Free;
   end;
 end;
 
@@ -620,81 +612,139 @@ procedure TIconStudioForm.UpdateToolbarState;
 begin
   FUpdating := True;
   try
-    if EditSearch.Text <> FSearch then
-      EditSearch.Text := FSearch;
-    ComboFormat.ItemIndex := FormatIndex(FFmtFilter);
+    if EditSearch.Text <> FSearch then EditSearch.Text := FSearch;
+    if FFmtFilter = '' then
+      ComboFormat.ItemIndex := 0
+    else
+    begin
+      ComboFormat.ItemIndex := ComboFormat.Items.IndexOf(FFmtFilter);
+      if ComboFormat.ItemIndex < 0 then ComboFormat.ItemIndex := 0;
+    end;
   finally
     FUpdating := False;
   end;
-  if FFavOnly then
-    BtnFavOnly.Caption := '★ 仅看收藏 ✓'
-  else
-    BtnFavOnly.Caption := '★ 仅看收藏';
+  if FFavOnly then BtnFavOnly.Caption := '★ 仅看收藏 ✓'
+  else BtnFavOnly.Caption := '★ 仅看收藏';
   BtnSort.Caption := '⇅ 排序：' + SortLabel;
-  BtnClear.Enabled := (FCatIdx <> 0) or (FFmtFilter <> '') or (FSearch <> '') or FFavOnly or (FSortMode <> 0);
+  BtnClear.Enabled := (FCatSel <> '') or (FFmtFilter <> '') or (FSearch <> '') or FFavOnly or (FSortMode <> 0);
 end;
 
 procedure TIconStudioForm.UpdateStats;
 var
-  FilterFav: string;
+  I, Total, FavN: Integer;
 begin
-  LabelStatTotal.Caption := Format('资源总数：%d 个', [20]);
+  Total := 0; FavN := 0;
+  for I := 0 to High(FItems) do
+    if FItems[I].Path <> '' then
+    begin
+      Inc(Total);
+      if IsFav(FItems[I].Path) then Inc(FavN);
+    end;
+  LabelStatTotal.Caption := Format('资源总数：%d 个', [Total]);
   LabelStatVisible.Caption := Format('当前显示：%d 个', [FVisibleCount]);
-  if FFavOnly then
-    FilterFav := '（仅看收藏）'
-  else
-    FilterFav := '';
-  LabelStatFav.Caption := Format('已收藏：%d 个%s', [FavCount, FilterFav]);
+  LabelStatFav.Caption := Format('已收藏：%d 个', [FavN]);
   LabelStatFormat.Caption := '格式筛选：' + FormatLabel;
   LabelStatSort.Caption := '排序方式：' + SortLabel;
+  if FRootPath <> '' then
+  begin
+    LabelSourceSub.Caption := FRootPath;
+    if FTruncated then
+      LabelSourceSub.Caption := LabelSourceSub.Caption + '（超过 2000 个，已截断显示）';
+  end
+  else
+    LabelSourceSub.Caption := '未指定目录，点击“打开目录”或使用 --path=<目录>';
+end;
+
+function WrapPathText(const P: string): string;
+var
+  Cut: Integer;
+begin
+  Result := P;
+  if Length(P) <= 46 then Exit;
+  Cut := 46;
+  while (Cut > 12) and (P[Cut] <> '\') do Dec(Cut);
+  if Cut <= 12 then Cut := 46;
+  Result := Copy(P, 1, Cut) + LineEnding + Copy(P, Cut + 1, Length(P));
 end;
 
 procedure TIconStudioForm.UpdateInspector;
 var
-  Idx: Integer;
-  FavTxt: string;
+  It: TMediaRec;
+  Err: string;
+  Txt: string;
 begin
-  Idx := FSelectedIdx;
-  if Idx < 0 then
+  if (FSelectedItem < 0) or (FSelectedItem >= Length(FItems)) then
   begin
     LabelSelName.Caption := '未选中资源';
-    LabelSelCategory.Caption := '分类：— · 格式：—';
-    LabelSelFormat.Caption := '规格：— · 预览 ' + IntToStr(PreviewPx) + ' px';
-    LabelSelTags.Caption := '标签：—';
+    LabelSelCategory.Caption := '分组：— · 格式：—';
+    LabelSelFormat.Caption := '尺寸：— · 大小：—';
+    LabelSelLayers.Caption := '图层：—';
     LabelSelPath.Caption := '路径：—';
-    LabelSelDesc.Caption := '没有符合当前筛选条件的图标资源。';
-    LabelSelUsage.Caption := '使用场景：调整搜索关键词或点击“清空筛选”后重试。';
-    BtnFavorite.Caption := '☆ 收藏此资源';
+    LabelSelDesc.Caption := '说明：没有匹配当前筛选条件的资源。';
+    BtnEditImage.Enabled := False;
+    BtnCompileIco.Enabled := False;
+    BtnExtractIco.Enabled := False;
+    BtnConvert.Enabled := False;
     BtnFavorite.Enabled := False;
     BtnCopyPath.Enabled := False;
     BtnCycleSize.Enabled := False;
+    BtnFavorite.Caption := '☆ 收藏此资源';
+    FPreviewOK := False;
+    FPreviewItem := -1;
+    PaintBoxLarge.Invalidate;
+    Exit;
+  end;
+  It := FItems[FSelectedItem];
+  LabelSelName.Caption := It.Name + '.' + LowerCase(It.Fmt);
+  LabelSelCategory.Caption := '分组：' + It.Category + ' · 格式：' + It.Fmt +
+    ' · 类型：' + It.Kind;
+  if It.Fmt = 'SVG' then
+    LabelSelFormat.Caption := '尺寸：矢量（元数据） · 大小：' + FmtBytes(It.Bytes)
+  else
+    LabelSelFormat.Caption := Format('尺寸：%d × %d px · 大小：%s', [It.W, It.H, FmtBytes(It.Bytes)]);
+  if It.Fmt = 'ICO' then
+  begin
+    Txt := Format('图层：%d 层', [It.Layers]);
+    if It.LayerText <> '' then Txt := Txt + ' · 支持逐层提取 PNG';
+    LabelSelLayers.Caption := Txt;
   end
   else
   begin
-    LabelSelName.Caption := FAssets[Idx].CnName + ' / ' + FAssets[Idx].Name;
-    LabelSelCategory.Caption := '分类：' + FAssets[Idx].Category + ' · 格式：' + FAssets[Idx].Fmt;
-    LabelSelFormat.Caption := '规格：' + FAssets[Idx].SizeText + ' · 预览 ' + IntToStr(PreviewPx) + ' px';
-    LabelSelTags.Caption := '标签：' + StringReplace(FAssets[Idx].Tags, ',', '、', [rfReplaceAll]);
-    LabelSelPath.Caption := '路径：' + FAssets[Idx].Path;
-    LabelSelDesc.Caption := '说明：' + FAssets[Idx].Desc;
-    LabelSelUsage.Caption := '使用场景：' + UsageForCategory(FAssets[Idx].Category);
-    if FFav[Idx] then
-      FavTxt := '★ 已收藏（点击取消）'
-    else
-      FavTxt := '☆ 收藏此资源';
-    BtnFavorite.Caption := FavTxt;
-    BtnFavorite.Enabled := True;
-    BtnCopyPath.Enabled := True;
-    BtnCycleSize.Enabled := True;
+    if It.HasAlpha then Txt := '含透明通道' else Txt := '无透明通道';
+    LabelSelLayers.Caption := '通道：' + Txt;
   end;
-  BtnCycleSize.Caption := '⇄ 预览尺寸：' + IntToStr(PreviewPx) + ' px';
+  LabelSelPath.Caption := '路径：' + WrapPathText(It.Path);
+  if It.Fmt = 'ICO' then
+    LabelSelDesc.Caption := '说明：Windows 图标容器，可提取全部图层或作为图像编辑；双击打开编辑器。'
+  else if It.Fmt = 'SVG' then
+    LabelSelDesc.Caption := '说明：矢量图标（仅登记元数据，编辑与编译请先转为 PNG/ICO）。'
+  else
+    LabelSelDesc.Caption := '说明：位图图像，可缩放、裁剪、旋转、调色并转换为 ICO/PNG/JPG/BMP/TGA/TIFF。';
+
+  BtnEditImage.Enabled := It.Fmt <> 'SVG';
+  BtnCompileIco.Enabled := It.Fmt <> 'SVG';
+  BtnExtractIco.Enabled := It.Fmt = 'ICO';
+  BtnConvert.Enabled := It.Fmt <> 'SVG';
+  BtnFavorite.Enabled := True;
+  BtnCopyPath.Enabled := True;
+  BtnCycleSize.Enabled := True;
+  if IsFav(It.Path) then BtnFavorite.Caption := '★ 已收藏（点击取消）'
+  else BtnFavorite.Caption := '☆ 收藏此资源';
+  BtnCycleSize.Caption := Format('⇄ 缩略图尺寸：%d px', [PreviewBox]);
+
+  if (FPreviewItem <> FSelectedItem) or (not FPreviewOK) then
+  begin
+    FPreviewItem := FSelectedItem;
+    FPreviewOK := False;
+    if LoadImageFile(It.Path, FPreviewImg, Err) then FPreviewOK := True;
+  end;
   PaintBoxLarge.Invalidate;
 end;
 
 procedure TIconStudioForm.UpdateStatusPanels;
 begin
-  StatusBar1.Panels[1].Text := Format('可见 %d/20 · 收藏 %d', [FVisibleCount, FavCount]);
-  StatusBar1.Panels[2].Text := Format('分类：%s · 格式：%s', [CatNameOf(FCatIdx), FormatLabel]);
+  StatusBar1.Panels[1].Text := Format('可见 %d / %d · 收藏 %d', [FVisibleCount, Length(FItems), FFFavPaths.Count]);
+  StatusBar1.Panels[2].Text := Format('格式：%s · 排序：%s', [FormatLabel, SortLabel]);
   StatusBar1.Repaint;
 end;
 
@@ -704,626 +754,665 @@ begin
   StatusBar1.Repaint;
 end;
 
+procedure TIconStudioForm.SelectItem(Idx: Integer);
+begin
+  if (Idx < 0) or (Idx >= Length(FItems)) then Exit;
+  FSelectedItem := Idx;
+  UpdateInspector;
+  UpdateStatusPanels;
+  GridAssets.Invalidate;
+end;
+
 procedure TIconStudioForm.RefreshAll;
+var
+  Rows: Integer;
 begin
   RebuildVisible;
   UpdateCatList;
   UpdateToolbarState;
   UpdateStats;
   UpdateInspector;
+  Rows := (FVisibleCount + GridAssets.ColCount - 1) div GridAssets.ColCount;
+  if Rows < 1 then Rows := 1;
+  GridAssets.RowCount := Rows;
   if FVisibleCount = 0 then
   begin
     GridAssets.Visible := False;
     LabelEmpty.Visible := True;
+    if FRootPath = '' then
+      LabelEmpty.Caption := '尚未载入目录' + LineEnding + '点击“打开目录”，或使用 --path=<目录> 启动浏览图标与图片'
+    else if FSearch <> '' then
+      LabelEmpty.Caption := '没有匹配“' + FSearch + '”的资源' + LineEnding + '调整关键词或点击“清空筛选”'
+    else
+      LabelEmpty.Caption := '当前筛选条件下没有资源' + LineEnding + '调整分组、格式或点击“清空筛选”';
   end
   else
   begin
     GridAssets.Visible := True;
     LabelEmpty.Visible := False;
   end;
-  LabelGridTitle.Caption := Format('图标资源 · %d 个', [FVisibleCount]);
+  LabelGridTitle.Caption := Format('图标与图像资源 · %d 个', [FVisibleCount]);
   if FVisibleCount = 0 then
-    LabelGridSummary.Caption := '没有匹配的资源 · 请调整搜索关键词、格式或分类筛选'
-  else if (FSearch <> '') or (FCatIdx <> 0) or (FFmtFilter <> '') or FFavOnly then
-    LabelGridSummary.Caption := Format('筛选命中 %d 个 · 点击磁贴选择 · F 收藏 · C 复制路径', [FVisibleCount])
+    LabelGridSummary.Caption := '没有匹配的资源 · 调整搜索、格式或分组筛选'
+  else if (FSearch <> '') or (FCatSel <> '') or (FFmtFilter <> '') or FFavOnly then
+    LabelGridSummary.Caption := Format('筛选命中 %d 个 · 单击选择 · 双击编辑 · F 收藏 · C 复制路径', [FVisibleCount])
   else
-    LabelGridSummary.Caption := '全部资源 · 点击磁贴选择 · F 收藏 · C 复制路径';
+    LabelGridSummary.Caption := '全部资源 · 单击选择 · 双击编辑 · F 收藏 · C 复制路径';
   GridAssets.Invalidate;
   UpdateStatusPanels;
+end;
+
+{ ---------- drawing ---------- }
+
+procedure TIconStudioForm.GridAssetsDrawCell(Sender: TObject; ACol, ARow: Integer;
+  ARect: TRect; State: TGridDrawState);
+var
+  Pos, Idx, Box, TX, TY, CY: Integer;
+  C: TCanvas;
+  Bmp: TBitmap;
+  Card, R: TRect;
+  Rec: TMediaRec;
+  Cap1, Cap2: string;
+begin
+  C := GridAssets.Canvas;
+  C.Brush.Color := ThGridBg;
+  C.FillRect(ARect);
+  Pos := ARow * GridAssets.ColCount + ACol;
+  if (Pos < 0) or (Pos >= FVisibleCount) then Exit;
+  Idx := FVisible[Pos];
+  Rec := FItems[Idx];
+  Card := ARect;
+  InflateRect(Card, -5, -5);
+  if Idx = FSelectedItem then
+  begin
+    C.Brush.Color := ThSelBg;
+    C.Pen.Color := ThAccent;
+    C.Pen.Width := 2;
+  end
+  else
+  begin
+    C.Brush.Color := ThCard;
+    C.Pen.Color := ThBorder;
+    C.Pen.Width := 1;
+  end;
+  C.RoundRect(Card.Left, Card.Top, Card.Right, Card.Bottom, 10, 10);
+  C.Pen.Width := 1;
+
+  Box := PreviewBox + 8;
+  R.Left := Card.Left + (Card.Right - Card.Left - Box) div 2;
+  R.Top := Card.Top + 8;
+  R.Right := R.Left + Box;
+  R.Bottom := R.Top + Box;
+  C.Brush.Color := ThPreviewBg;
+  C.Pen.Color := ThBorder;
+  C.Rectangle(R);
+
+  Bmp := GetThumb(Idx);
+  if Bmp <> nil then
+  begin
+    TX := R.Left + (Box - Bmp.Width) div 2;
+    TY := R.Top + (Box - Bmp.Height) div 2;
+    C.Draw(TX, TY, Bmp);
+  end
+  else
+  begin
+    C.Brush.Style := bsClear;
+    if Rec.Fmt = 'SVG' then
+      C.Font.Color := ThAccent
+    else
+      C.Font.Color := ThSub;
+    C.Font.Height := -20;
+    C.Font.Style := [fsBold];
+    TY := R.Top + (Box - 22) div 2;
+    C.TextRect(R, R.Left, TY, Rec.Fmt);
+    C.Font.Style := [];
+    C.Font.Height := -13;
+    C.Brush.Style := bsSolid;
+  end;
+
+  C.Brush.Style := bsClear;
+  CY := R.Bottom + 6;
+  C.Font.Style := [fsBold];
+  C.Font.Height := -13;
+  C.Font.Color := ThText;
+  Cap1 := Rec.Name;
+  if Length(Cap1) > 18 then Cap1 := Copy(Cap1, 1, 16) + '…';
+  C.TextRect(Rect(Card.Left + 6, CY, Card.Right - 6, CY + 20), Card.Left + 8, CY, Cap1);
+  C.Font.Style := [];
+  C.Font.Height := -11;
+  C.Font.Color := ThSub;
+  Inc(CY, 20);
+  Cap2 := Rec.Fmt;
+  if Rec.Fmt = 'ICO' then Cap2 := Cap2 + Format(' · %d 层', [Rec.Layers])
+  else if Rec.W > 0 then Cap2 := Cap2 + Format(' · %dx%d', [Rec.W, Rec.H]);
+  C.TextRect(Rect(Card.Left + 6, CY, Card.Right - 6, CY + 18), Card.Left + 8, CY, Cap2);
+  C.Brush.Style := bsSolid;
+end;
+
+procedure TIconStudioForm.GridAssetsMouseDown(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+var
+  ACol, ARow, Pos: Integer;
+begin
+  if Button <> mbLeft then Exit;
+  GridAssets.MouseToCell(X, Y, ACol, ARow);
+  Pos := ARow * GridAssets.ColCount + ACol;
+  if (Pos >= 0) and (Pos < FVisibleCount) then
+  begin
+    SelectItem(FVisible[Pos]);
+    SetMsg('已选择：' + FItems[FSelectedItem].Path);
+  end;
+end;
+
+procedure TIconStudioForm.GridAssetsDblClick(Sender: TObject);
+var
+  ACol, ARow, Pos: Integer;
+  Pt: TPoint;
+begin
+  Pt := GridAssets.ScreenToClient(Mouse.CursorPos);
+  GridAssets.MouseToCell(Pt.X, Pt.Y, ACol, ARow);
+  Pos := ARow * GridAssets.ColCount + ACol;
+  if (Pos >= 0) and (Pos < FVisibleCount) then
+  begin
+    SelectItem(FVisible[Pos]);
+    OpenEditorForSelected;
+  end;
+end;
+
+procedure TIconStudioForm.PaintLargePaint(Sender: TObject);
+var
+  Sc: Double;
+  DW, DH, OX, OY: Integer;
+  Bg: TColor;
+begin
+  with PaintBoxLarge do
+  begin
+    if FDark then Bg := $27201E else Bg := $F8F4F3;
+    Canvas.Brush.Color := Bg;
+    Canvas.FillRect(ClientRect);
+    Canvas.Pen.Color := ThBorder;
+    Canvas.Brush.Style := bsClear;
+    Canvas.Rectangle(0, 0, ClientWidth, ClientHeight);
+    Canvas.Brush.Style := bsSolid;
+    if not FPreviewOK then
+    begin
+      Canvas.Font.Color := ThSub;
+      Canvas.Font.Height := -13;
+      Canvas.TextOut(14, 14, '（无位图预览：SVG 矢量或未选中）');
+      Exit;
+    end;
+    Sc := Min((ClientWidth - 24) / FPreviewImg.Width, (ClientHeight - 24) / FPreviewImg.Height);
+    if Sc <= 0 then Sc := 0.01;
+    if Sc > 6 then Sc := 6;
+    DW := Max(1, Round(FPreviewImg.Width * Sc));
+    DH := Max(1, Round(FPreviewImg.Height * Sc));
+    OX := (ClientWidth - DW) div 2;
+    OY := (ClientHeight - DH) div 2;
+    RgbaToBitmapInto(FPreviewImg, FPreviewBmp, DW, DH, Bg);
+    Canvas.Draw(OX, OY, FPreviewBmp);
+  end;
+end;
+
+{ ---------- events ---------- }
+
+procedure TIconStudioForm.FormCreate(Sender: TObject);
+var
+  I: Integer;
+  P, PS: string;
+begin
+  FFFavPaths := TStringList.Create;
+  FCats := TStringList.Create;
+  FPreviewBmp := TBitmap.Create;
+  FSelectedItem := -1;
+  FPreviewItem := -1;
+  FPreviewOK := False;
+  FThumbSizeIdx := 1;
+  FSortMode := 0;
+  FScenario := 0;
+  FUpdating := False;
+  FShownOnce := False;
+  FStartPath := '';
+  FStartFile := '';
+  FTruncated := False;
+
+  I := 1;
+  while I <= ParamCount do
+  begin
+    P := ParamStr(I);
+    PS := LowerCase(P);
+    if Pos('--path=', PS) = 1 then
+      FStartPath := Copy(P, 8, Length(P))
+    else if (PS = '--path') and (I < ParamCount) then
+    begin
+      Inc(I);
+      FStartPath := ParamStr(I);
+    end
+    else if Pos('--file=', PS) = 1 then
+      FStartFile := Copy(P, 8, Length(P))
+    else if (PS = '--file') and (I < ParamCount) then
+    begin
+      Inc(I);
+      FStartFile := ParamStr(I);
+    end
+    else if Pos('--scenario=', PS) = 1 then
+      FScenario := StrToIntDef(Copy(P, 12, Length(P)), 0)
+    else if Pos('--theme=dark', PS) = 1 then
+      FDark := True;
+    Inc(I);
+  end;
+  if FScenario < 0 then FScenario := 0;
+  if FScenario > 9 then FScenario := 9;
+
+  StatusBar1.Panels[0].Width := 700;
+  StatusBar1.Panels[1].Width := 380;
+  StatusBar1.Panels[2].Width := 260;
+  ComboFormat.Items.Clear;
+  ComboFormat.Items.Add('全部格式');
+  ComboFormat.Items.Add('ICO');
+  ComboFormat.Items.Add('PNG');
+  ComboFormat.Items.Add('JPG');
+  ComboFormat.Items.Add('BMP');
+  ComboFormat.Items.Add('GIF');
+  ComboFormat.Items.Add('TGA');
+  ComboFormat.Items.Add('TIFF');
+  ComboFormat.Items.Add('SVG');
+  ComboFormat.ItemIndex := 0;
+
+  GridAssets.DefaultDrawing := False;
+  GridAssets.Options := [goFixedVertLine, goFixedHorzLine, goRangeSelect, goColSizing];
+  ApplyGridMetrics;
+  ApplyTheme;
+
+  FTimerAuto := TTimer.Create(Self);
+  FTimerAuto.Interval := 600;
+  FTimerAuto.Enabled := False;
+  FTimerAuto.OnTimer := @TimerAutoTimer;
+end;
+
+procedure TIconStudioForm.ApplyGridMetrics;
+var
+  CW, RH, I: Integer;
+begin
+  CW := PreviewBox + 80;
+  RH := PreviewBox + 96;
+  GridAssets.DefaultColWidth := CW;
+  GridAssets.DefaultRowHeight := RH;
+  for I := 0 to GridAssets.ColCount - 1 do
+    GridAssets.ColWidths[I] := CW;
+end;
+
+procedure TIconStudioForm.FormShow(Sender: TObject);
+var
+  ExeDir, Cand: string;
+  Found: Boolean;
+  I: Integer;
+begin
+  if FShownOnce then Exit;
+  FShownOnce := True;
+  ApplyTheme;
+  if FStartFile <> '' then
+  begin
+    if FileExists(FStartFile) then
+      LoadFolder(ExtractFileDir(ExpandFileName(FStartFile)), ExpandFileName(FStartFile))
+    else
+      SetMsg('--file 指定的文件不存在：' + FStartFile);
+  end
+  else if FStartPath <> '' then
+    LoadFolder(FStartPath, '')
+  else
+  begin
+    ExeDir := ExtractFilePath(ParamStr(0));
+    Found := False;
+    for I := 0 to 2 do
+    begin
+      if I = 0 then Cand := ExeDir + 'examples\sample-icons'
+      else if I = 1 then Cand := ExeDir + '..\examples\sample-icons'
+      else Cand := ExeDir + '..\..\examples\sample-icons';
+      if DirectoryExists(Cand) then begin Found := True; Break; end;
+    end;
+    if Found then LoadFolder(Cand, '');
+  end;
+  ApplyScenario(FScenario);
+  if (FScenario = 8) or (FScenario = 9) then
+    FTimerAuto.Enabled := True;
 end;
 
 procedure TIconStudioForm.ApplyScenario(N: Integer);
 var
   I: Integer;
 begin
-  FCatIdx := 0;
+  if N = 0 then Exit;
+  FCatSel := '';
   FFmtFilter := '';
   FSearch := '';
   FFavOnly := False;
   FSortMode := 0;
-  FPreviewSizeIdx := 0;
-  SetDefaultFavs;
-  FSelectedIdx := 0;
-
   case N of
-    1: begin
-      FSelectedIdx := 6;
-    end;
-    2: begin
-      FSelectedIdx := 6;
-      FFav[6] := True;
-    end;
-    3: begin
-      FCatIdx := 3;
-      FSelectedIdx := 14;
-    end;
-    4: begin
-      FSearch := 'arrow';
-    end;
-    5: begin
-      FFmtFilter := 'ICO';
-      FSelectedIdx := 18;
-    end;
+    1: begin FDark := False; end;
+    2: begin FDark := True; end;
+    3: begin FDark := True; FFmtFilter := 'ICO'; end;
+    4: begin FDark := False; FSearch := 'legacy'; end;
+    5: begin FDark := False; FFmtFilter := 'PNG'; end;
     6: begin
-      FFavOnly := True;
-      FSelectedIdx := 15;
+      FDark := True;
+      if FCats.IndexOf('app') >= 0 then FCatSel := 'app';
     end;
-    7: begin
-      FSearch := 'zzzz';
-      FSelectedIdx := -1;
-    end;
-  else
-    begin
-      FSelectedIdx := 0;
-    end;
+    7: begin FDark := False; FSearch := 'zzzz'; end;
+    8: begin FDark := False; FFmtFilter := 'PNG'; end;
+    9: begin FDark := False; FFmtFilter := 'PNG'; end;
   end;
-
-  FUpdating := True;
-  try
-    EditSearch.Text := FSearch;
-    ComboFormat.ItemIndex := FormatIndex(FFmtFilter);
-  finally
-    FUpdating := False;
+  if (N = 3) and (Length(FItems) > 0) then
+  begin
+    for I := 0 to High(FItems) do
+      if FItems[I].Fmt = 'ICO' then begin FSelectedItem := I; Break; end;
   end;
+  ApplyTheme;
+  FreeThumbs;
+  SetLength(FThumbs, Length(FItems));
   RefreshAll;
-
   case N of
-    0: SetMsg('就绪：20 个图标资源，点击磁贴查看详情（F 收藏 / C 复制路径）');
-    1: SetMsg('示例：已选中 edit 编辑图标（操作分类，SVG）');
-    2: SetMsg('示例：已收藏 edit 编辑图标 · 当前收藏 4 项');
-    3: SetMsg('示例：分类筛选“状态”显示 4 项，已选 warning');
-    4: SetMsg('示例：搜索“arrow”命中 2 项（arrow-left / arrow-right）');
-    5: SetMsg('示例：格式筛选 ICO 显示 3 项，已选 logo-mark');
-    6: SetMsg('示例：仅看收藏显示 3 项（home / image / logo-mark）');
-    7: SetMsg('示例：搜索“zzzz”无结果，显示空状态');
+    1: SetMsg('示例场景 1：浅色主界面 — 已加载目录，显示图标与图片资源网格');
+    2: SetMsg('示例场景 2：深色主题 — 检视器展示尺寸、图层、透明通道与路径');
+    3: SetMsg('示例场景 3：格式筛选 ICO — 多尺寸图标单独列出，可提取图层或重新编译');
+    4: SetMsg('示例场景 4：搜索 legacy — 跨子目录定位历史格式 BMP / GIF / TGA / TIFF');
+    5: SetMsg('示例场景 5：格式筛选 PNG — 常用位图资源');
+    6: SetMsg('示例场景 6：按子目录分组 app — 深色主题');
+    7: SetMsg('示例场景 7：空状态 — 无匹配资源时给出可恢复提示');
+    8: SetMsg('示例场景 8：自动打开图像编辑器');
+    9: SetMsg('示例场景 9：自动打开 ICO 编译器');
   else
     SetMsg('就绪');
   end;
 end;
 
-procedure TIconStudioForm.FormCreate(Sender: TObject);
-var
-  I: Integer;
-  P: string;
+procedure TIconStudioForm.TimerAutoTimer(Sender: TObject);
 begin
-  SetupAssets;
-  SetDefaultFavs;
-  FCatIdx := 0;
-  FFmtFilter := '';
-  FSearch := '';
-  FFavOnly := False;
-  FSortMode := 0;
-  FPreviewSizeIdx := 0;
-  FSelectedIdx := 0;
-  FVisibleCount := 0;
-  FUpdating := False;
-  FShownOnce := False;
-  FScenario := 0;
-  for I := 1 to ParamCount do
-  begin
-    P := ParamStr(I);
-    if Pos('--scenario=', P) = 1 then
-      FScenario := StrToIntDef(Copy(P, 12, Length(P)), 0);
-    if Pos('--theme=dark', LowerCase(P)) = 1 then
-      FDark := True;
-  end;
-  if FScenario < 0 then FScenario := 0;
-  if FScenario > 7 then FScenario := 7;
-
-  StatusBar1.Panels[1].Width := 360;
-  StatusBar1.Panels[2].Width := 280;
-  GridAssets.DefaultDrawing := False;
-  GridAssets.Options := [goFixedVertLine, goFixedHorzLine, goRangeSelect];
-  GridAssets.ColWidths[0] := 162;
-  GridAssets.ColWidths[1] := 162;
-  GridAssets.ColWidths[2] := 162;
-  GridAssets.ColWidths[3] := 162;
-  ComboFormat.Items.Clear;
-  ComboFormat.Items.Add('全部格式');
-  ComboFormat.Items.Add('SVG');
-  ComboFormat.Items.Add('PNG');
-  ComboFormat.Items.Add('ICO');
-  ComboFormat.ItemIndex := 0;
-  LabelSyncSub.Caption := 'Z-IconStudio v1.0.0' + #13#10 + '20 个内置图标 · SVG / PNG / ICO' + #13#10 + '支持 48 / 72 / 96 px 预览';
-  LabelSideTip.Caption := '操作说明：' + #13#10 +
-    '1. 左侧分类或顶部搜索筛选' + #13#10 +
-    '2. 点击磁贴查看右侧详情' + #13#10 +
-    '3. F 收藏 / C 复制路径' + #13#10 +
-    '4. 格式、收藏与排序可叠加';
-  GDarkTheme := FDark;
-  ApplyTheme;
-  RefreshAll;
-  SetMsg('就绪：20 个图标资源，点击磁贴查看详情');
-end;
-
-procedure TIconStudioForm.ApplyTheme;
-var
-  I: Integer;
-begin
-  GDarkTheme := FDark;
-  Color := ThBg;
-  PanelToolbar.Color := ThPanel;
-  PanelSidebar.Color := ThPanel;
-  PanelMain.Color := ThBg;
-  PanelRight.Color := ThPanel;
-  PanelSync.Color := ThCard;
-  PanelActions.Color := ThCard;
-  GridAssets.Color := ThGridBg;
-  PaintBoxLarge.Color := ThPreviewBg;
-  ListBoxCats.Color := ThPanel;
-  ListBoxCats.Font.Color := ThText;
-  EditSearch.Color := ThCard;
-  EditSearch.Font.Color := ThText;
-  ComboFormat.Color := ThCard;
-  ComboFormat.Font.Color := ThText;
-  StatusBar1.Color := ThPanel;
-  StatusBar1.Font.Color := ThText;
-  LabelTitle.Font.Color := C3(255, 255, 255);
-  LabelSideTitle.Font.Color := ThText;
-  LabelOverviewTitle.Font.Color := ThText;
-  LabelGridTitle.Font.Color := ThText;
-  LabelInspectorTitle.Font.Color := ThText;
-  LabelSelName.Font.Color := ThText;
-  LabelSelCategory.Font.Color := ThText;
-  LabelSelFormat.Font.Color := ThText;
-  LabelSelTags.Font.Color := ThText;
-  LabelSelPath.Font.Color := ThText;
-  LabelSelDesc.Font.Color := ThText;
-  LabelSelUsage.Font.Color := ThText;
-  LabelSideSub.Font.Color := ThSub;
-  LabelGridSummary.Font.Color := ThSub;
-  LabelSideTip.Font.Color := ThSub;
-  LabelRightTip.Font.Color := ThSub;
-  LabelEmpty.Font.Color := ThSub;
-  LabelStatTotal.Font.Color := ThText;
-  LabelStatVisible.Font.Color := ThText;
-  LabelStatFav.Font.Color := ThText;
-  LabelStatFormat.Font.Color := ThText;
-  LabelStatSort.Font.Color := ThText;
-  LabelSyncTitle.Font.Color := ThText;
-  LabelSyncSub.Font.Color := ThSub;
-  for I := 0 to ComponentCount - 1 do
-    if Components[I] is TButton then
-    begin
-      TButton(Components[I]).Font.Color := ThText;
-      TButton(Components[I]).Color := ThCard;
-    end;
-end;
-procedure TIconStudioForm.FormShow(Sender: TObject);
-begin
-  if not FShownOnce then
-  begin
-    FShownOnce := True;
-    ApplyScenario(FScenario);
-  end;
+  FTimerAuto.Enabled := False;
+  if FScenario = 8 then OpenEditorForSelected
+  else if FScenario = 9 then OpenCompilerForSelected;
 end;
 
 procedure TIconStudioForm.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
-  if (ssCtrl in Shift) and (Key = Ord('F')) then
-  begin
-    EditSearch.SetFocus;
-    EditSearch.SelectAll;
-    Key := 0;
-    Exit;
-  end;
-  if Key = VK_ESCAPE then
-  begin
-    if (EditSearch.Text <> '') and (not FUpdating) then
-    begin
-      FUpdating := True;
-      EditSearch.Text := '';
-      FSearch := '';
-      FUpdating := False;
-      RefreshAll;
-      SetMsg('已清空搜索（' + IntToStr(FVisibleCount) + ' 项）');
-    end;
-    Key := 0;
-    Exit;
-  end;
-  if Shift = [] then
-  begin
-    if Key = Ord('T') then
-    begin
-      FDark := not FDark;
-      ApplyTheme;
-      RefreshAll;
-      SetMsg('主题已切换：' + BoolToStr(FDark, '深色', '浅色') + '，按 T 切换');
-      Key := 0;
-      Exit;
-    end;
-  end;
-  if (Shift = []) and (ActiveControl <> TWinControl(EditSearch)) then
-  begin
-    if Key = Ord('F') then
-    begin
-      if BtnFavorite.Enabled then BtnFavoriteClick(nil);
-      Key := 0;
-    end
-    else if Key = Ord('C') then
-    begin
-      if BtnCopyPath.Enabled then BtnCopyPathClick(nil);
-      Key := 0;
-    end;
-  end;
+  if FSelectedItem < 0 then Exit;
+  if (Key = VK_F1) then
+    SetMsg('Z-IconStudio v2.0.0 · 图标与图像工作台 · 支持 --path=<目录> / --file=<文件> / --theme=dark / --scenario=N')
+  else if Key = 70 then BtnFavoriteClick(nil)
+  else if Key = 67 then BtnCopyPathClick(nil)
+  else if Key = 13 then OpenEditorForSelected;
 end;
 
 procedure TIconStudioForm.EditSearchChange(Sender: TObject);
 begin
   if FUpdating then Exit;
-  FSearch := LowerCase(Trim(EditSearch.Text));
+  FSearch := EditSearch.Text;
   RefreshAll;
-  if FSearch = '' then
-    SetMsg('已清空搜索（' + IntToStr(FVisibleCount) + ' 项）')
-  else
-    SetMsg('搜索：“' + FSearch + '”（' + IntToStr(FVisibleCount) + ' 项）');
 end;
 
 procedure TIconStudioForm.ComboFormatChange(Sender: TObject);
 begin
   if FUpdating then Exit;
-  case ComboFormat.ItemIndex of
-    1: FFmtFilter := 'SVG';
-    2: FFmtFilter := 'PNG';
-    3: FFmtFilter := 'ICO';
-  else
-    FFmtFilter := '';
-  end;
+  if ComboFormat.ItemIndex <= 0 then FFmtFilter := ''
+  else FFmtFilter := ComboFormat.Items[ComboFormat.ItemIndex];
   RefreshAll;
-  SetMsg('格式筛选：' + FormatLabel + '（' + IntToStr(FVisibleCount) + ' 项）');
+  SetMsg('格式筛选：' + FormatLabel);
+end;
+
+procedure TIconStudioForm.BtnOpenFolderClick(Sender: TObject);
+var
+  Dlg: TSelectDirectoryDialog;
+begin
+  Dlg := TSelectDirectoryDialog.Create(Self);
+  try
+    Dlg.Title := '选择图标 / 图像目录';
+    Dlg.InitialDir := FRootPath;
+    if Dlg.Execute then
+    begin
+      LoadFolder(Dlg.FileName, '');
+      SetMsg('已打开目录：' + FRootPath);
+    end;
+  finally
+    Dlg.Free;
+  end;
+end;
+
+procedure TIconStudioForm.BtnRefreshClick(Sender: TObject);
+var
+  Cur: string;
+begin
+  if FRootPath = '' then Exit;
+  Cur := '';
+  if (FSelectedItem >= 0) and (FSelectedItem < Length(FItems)) then
+    Cur := FItems[FSelectedItem].Path;
+  LoadFolder(FRootPath, Cur);
+  SetMsg(Format('已刷新目录：%s（%d 个资源）', [FRootPath, Length(FItems)]));
 end;
 
 procedure TIconStudioForm.BtnFavOnlyClick(Sender: TObject);
 begin
   FFavOnly := not FFavOnly;
   RefreshAll;
-  if FFavOnly then
-    SetMsg('收藏筛选：仅看收藏（' + IntToStr(FVisibleCount) + ' 项）')
-  else
-    SetMsg('收藏筛选：已关闭（' + IntToStr(FVisibleCount) + ' 项）');
 end;
 
 procedure TIconStudioForm.BtnSortClick(Sender: TObject);
 begin
-  FSortMode := (FSortMode + 1) mod 3;
+  FSortMode := (FSortMode + 1) mod 4;
   RefreshAll;
   SetMsg('排序方式：' + SortLabel);
 end;
 
 procedure TIconStudioForm.BtnClearClick(Sender: TObject);
 begin
-  FCatIdx := 0;
+  FCatSel := '';
   FFmtFilter := '';
   FSearch := '';
   FFavOnly := False;
   FSortMode := 0;
   FUpdating := True;
-  try
-    EditSearch.Text := '';
-    ComboFormat.ItemIndex := 0;
-  finally
-    FUpdating := False;
-  end;
+  EditSearch.Text := '';
+  ComboFormat.ItemIndex := 0;
+  FUpdating := False;
   RefreshAll;
-  SetMsg('已清空筛选：显示全部 20 个资源');
+  SetMsg('已清空全部筛选条件');
 end;
 
-procedure TIconStudioForm.BtnResetClick(Sender: TObject);
+procedure TIconStudioForm.BtnThemeClick(Sender: TObject);
 begin
-  FCatIdx := 0;
-  FFmtFilter := '';
-  FSearch := '';
-  FFavOnly := False;
-  FSortMode := 0;
-  FPreviewSizeIdx := 0;
-  SetDefaultFavs;
-  FSelectedIdx := 0;
-  FUpdating := True;
-  try
-    EditSearch.Text := '';
-    ComboFormat.ItemIndex := 0;
-  finally
-    FUpdating := False;
-  end;
+  FDark := not FDark;
+  ApplyTheme;
+  FreeThumbs;
+  SetLength(FThumbs, Length(FItems));
+  if FSelectedItem >= 0 then FPreviewItem := -1;
   RefreshAll;
-  SetMsg('已重置：20 个资源、收藏 3 项、分类/搜索/格式筛选全部恢复默认');
+  if FDark then SetMsg('已切换到深色主题') else SetMsg('已切换到浅色主题');
 end;
 
 procedure TIconStudioForm.ListBoxCatsClick(Sender: TObject);
+var
+  K: Integer;
 begin
   if FUpdating then Exit;
-  if (ListBoxCats.ItemIndex >= 0) and (ListBoxCats.ItemIndex <= 5) then
+  K := ListBoxCats.ItemIndex;
+  if K <= 0 then FCatSel := ''
+  else if K = 1 then FCatSel := '*'
+  else if K - 2 < FCats.Count then FCatSel := FCats[K - 2]
+  else FCatSel := '';
+  RefreshAll;
+end;
+
+procedure TIconStudioForm.OpenEditorForSelected;
+var
+  Dlg: TImageEditorForm;
+  Idx: Integer;
+begin
+  if (FSelectedItem < 0) or (FSelectedItem >= Length(FItems)) then Exit;
+  Idx := FSelectedItem;
+  if FItems[Idx].Fmt = 'SVG' then
   begin
-    FCatIdx := ListBoxCats.ItemIndex;
-    RefreshAll;
-    SetMsg('分类筛选：' + CatNameOf(FCatIdx) + '（' + IntToStr(FVisibleCount) + ' 项）');
+    SetMsg('SVG 为矢量元数据，无法直接栅格编辑；请选择 ICO/PNG/JPG/BMP/GIF/TGA/TIFF。');
+    Exit;
+  end;
+  Dlg := TImageEditorForm.Create(Self);
+  try
+    Dlg.SourcePath := FItems[Idx].Path;
+    Dlg.DarkTheme := FDark;
+    Dlg.ShowModal;
+  finally
+    Dlg.Free;
+  end;
+  FPreviewItem := -1;
+  SetMsg('编辑器已关闭：' + FItems[Idx].Path);
+end;
+
+procedure TIconStudioForm.OpenCompilerForSelected;
+var
+  Dlg: TIcoCompilerForm;
+  Idx: Integer;
+begin
+  if (FSelectedItem < 0) or (FSelectedItem >= Length(FItems)) then Exit;
+  Idx := FSelectedItem;
+  if FItems[Idx].Fmt = 'SVG' then
+  begin
+    SetMsg('SVG 为矢量元数据，无法直接编译为 ICO；请先准备位图源。');
+    Exit;
+  end;
+  Dlg := TIcoCompilerForm.Create(Self);
+  try
+    Dlg.SourcePath := FItems[Idx].Path;
+    Dlg.DarkTheme := FDark;
+    Dlg.ShowModal;
+  finally
+    Dlg.Free;
+  end;
+  SetMsg('ICO 编译器已关闭：' + FItems[Idx].Path);
+end;
+
+procedure TIconStudioForm.BtnEditImageClick(Sender: TObject);
+begin
+  OpenEditorForSelected;
+end;
+
+procedure TIconStudioForm.BtnCompileIcoClick(Sender: TObject);
+begin
+  OpenCompilerForSelected;
+end;
+
+procedure TIconStudioForm.BtnExtractIcoClick(Sender: TObject);
+var
+  Idx: Integer;
+  Dlg: TSelectDirectoryDialog;
+  Res: string;
+begin
+  if FSelectedItem < 0 then Exit;
+  Idx := FSelectedItem;
+  if (Idx < 0) or (Idx >= Length(FItems)) then Exit;
+  if FItems[Idx].Fmt <> 'ICO' then
+  begin
+    SetMsg('仅 ICO 文件支持提取图层。');
+    Exit;
+  end;
+  Dlg := TSelectDirectoryDialog.Create(Self);
+  try
+    Dlg.Title := '选择图层输出目录';
+    Dlg.InitialDir := ExtractFileDir(FItems[Idx].Path);
+    if not Dlg.Execute then Exit;
+    Res := ExtractIcoJSON(FItems[Idx].Path, Dlg.FileName);
+    if Pos('"ok":true', Res) > 0 then
+    begin
+      SetMsg('已提取 ICO 图层到：' + Dlg.FileName);
+      LoadFolder(FRootPath, FItems[Idx].Path);
+    end
+    else
+      SetMsg('图层提取失败：' + Res);
+  finally
+    Dlg.Free;
   end;
 end;
 
-procedure TIconStudioForm.ListBoxCatsDrawItem(Control: TWinControl; Index: Integer;
-  ARect: TRect; State: TOwnerDrawState);
+procedure TIconStudioForm.BtnConvertClick(Sender: TObject);
 var
-  L: TListBox;
-  IsSel: Boolean;
-  Txt: string;
+  Idx: Integer;
+  Dlg: TSaveDialog;
+  Ext, Err: string;
+  OK: Boolean;
 begin
-  L := TListBox(Control);
-  if (Index < 0) or (Index >= L.Items.Count) then Exit;
-  IsSel := ListBoxCats.ItemIndex = Index;
-  if odSelected in State then IsSel := True;
-  L.Canvas.Brush.Style := bsSolid;
-  if IsSel then
+  if FSelectedItem < 0 then Exit;
+  Idx := FSelectedItem;
+  if (not FPreviewOK) or (FPreviewItem <> Idx) then
   begin
-    L.Canvas.Brush.Color := ThSelBg;
-    L.Canvas.Pen.Color := ThSelBg;
-  end
-  else
-  begin
-    L.Canvas.Brush.Color := ThPanel;
-    L.Canvas.Pen.Color := ThPanel;
+    if not LoadImageFile(FItems[Idx].Path, FPreviewImg, Err) then
+    begin
+      SetMsg('无法读取图像：' + Err);
+      Exit;
+    end;
+    FPreviewOK := True;
+    FPreviewItem := Idx;
   end;
-  L.Canvas.FillRect(ARect);
-  Txt := L.Items[Index];
-  L.Canvas.Font.Name := 'Microsoft YaHei';
-  L.Canvas.Font.Height := -14;
-  L.Canvas.Font.Color := ThText;
-  if IsSel then
-  begin
-    L.Canvas.Font.Style := [fsBold];
-    L.Canvas.Font.Color := ThAccent;
-  end
-  else
-    L.Canvas.Font.Style := [];
-  L.Canvas.TextOut(ARect.Left + 12, ARect.Top + 4, Txt);
-end;
-
-procedure TIconStudioForm.GridAssetsDrawCell(Sender: TObject; ACol, ARow: Integer;
-  ARect: TRect; State: TGridDrawState);
-var
-  Idx, AssetIdx, CX, CY, TX, TY, TW: Integer;
-  R, IconR: TRect;
-  Bg, BorderCol: TColor;
-  Txt: string;
-begin
-  with GridAssets.Canvas do
-  begin
-    Brush.Style := bsSolid;
-    Brush.Color := ThGridBg;
-    Pen.Style := psClear;
-    FillRect(ARect);
-    Pen.Style := psSolid;
-    Brush.Style := bsClear;
-  end;
-
-  Idx := ARow * 4 + ACol;
-  if (Idx < 0) or (Idx >= FVisibleCount) then Exit;
-  AssetIdx := FVisible[Idx];
-
-  R := Rect(ARect.Left + 6, ARect.Top + 5, ARect.Right - 6, ARect.Bottom - 5);
-  if AssetIdx = FSelectedIdx then
-  begin
-    Bg := ThSelBg;
-    BorderCol := ThAccent;
-    GridAssets.Canvas.Pen.Width := 2;
-  end
-  else
-  begin
-    Bg := ThCard;
-    BorderCol := ThBorder;
-    GridAssets.Canvas.Pen.Width := 1;
-  end;
-  GridAssets.Canvas.Brush.Style := bsSolid;
-  GridAssets.Canvas.Brush.Color := Bg;
-  GridAssets.Canvas.Pen.Style := psSolid;
-  GridAssets.Canvas.Pen.Color := BorderCol;
-  GridAssets.Canvas.Rectangle(R);
-
-  CX := (R.Left + R.Right) div 2;
-  CY := R.Top + 34;
-  IconR := Rect(CX - 27, CY - 27, CX + 27, CY + 27);
-  GridAssets.Canvas.Brush.Color := MixColor(FAssets[AssetIdx].Color, 88);
-  GridAssets.Canvas.Pen.Color := MixColor(FAssets[AssetIdx].Color, 62);
-  GridAssets.Canvas.Pen.Width := 1;
-  GridAssets.Canvas.Rectangle(IconR);
-  DrawGlyph(GridAssets.Canvas, CX, CY, 18, FAssets[AssetIdx].Glyph, FAssets[AssetIdx].Color);
-
-  GridAssets.Canvas.Brush.Style := bsClear;
-  GridAssets.Canvas.Font.Name := 'Consolas';
-  GridAssets.Canvas.Font.Height := -11;
-  GridAssets.Canvas.Font.Style := [fsBold];
-  GridAssets.Canvas.Font.Color := FAssets[AssetIdx].Color;
-  GridAssets.Canvas.TextOut(R.Left + 8, R.Top + 5, FAssets[AssetIdx].Fmt);
-
-  if FFav[AssetIdx] then
-  begin
-    GridAssets.Canvas.Font.Name := 'Microsoft YaHei';
-    GridAssets.Canvas.Font.Height := -14;
-    GridAssets.Canvas.Font.Style := [];
-    GridAssets.Canvas.Font.Color := C3(217, 119, 6);
-    GridAssets.Canvas.TextOut(R.Right - 20, R.Top + 3, '★');
-  end;
-
-  GridAssets.Canvas.Font.Name := 'Microsoft YaHei';
-  GridAssets.Canvas.Font.Height := -13;
-  GridAssets.Canvas.Font.Style := [fsBold];
-  GridAssets.Canvas.Font.Color := ThText;
-  Txt := FAssets[AssetIdx].CnName;
-  TX := CX - (GridAssets.Canvas.TextWidth(Txt) div 2);
-  TY := CY + 31;
-  GridAssets.Canvas.TextOut(TX, TY, Txt);
-
-  GridAssets.Canvas.Font.Height := -11;
-  GridAssets.Canvas.Font.Style := [];
-  GridAssets.Canvas.Font.Color := ThSub;
-  Txt := FAssets[AssetIdx].Name;
-  TW := GridAssets.Canvas.TextWidth(Txt);
-  if TW > R.Width - 10 then
-  begin
-    GridAssets.Canvas.Font.Height := -10;
-    TW := GridAssets.Canvas.TextWidth(Txt);
-  end;
-  TX := CX - (TW div 2);
-  TY := CY + 49;
-  GridAssets.Canvas.TextOut(TX, TY, Txt);
-end;
-
-procedure TIconStudioForm.GridAssetsMouseDown(Sender: TObject; Button: TMouseButton;
-  Shift: TShiftState; X, Y: Integer);
-var
-  ACol, ARow, Idx: Integer;
-begin
-  if Button <> mbLeft then Exit;
-  GridAssets.MouseToCell(X, Y, ACol, ARow);
-  if (ACol < 0) or (ACol > 3) or (ARow < 0) or (ARow > 4) then Exit;
-  Idx := ARow * 4 + ACol;
-  if (Idx >= 0) and (Idx < FVisibleCount) then
-  begin
-    FSelectedIdx := FVisible[Idx];
-    RefreshAll;
-    SetMsg('已选择资源：' + FAssets[FSelectedIdx].CnName + ' / ' + FAssets[FSelectedIdx].Name);
+  Dlg := TSaveDialog.Create(Self);
+  try
+    Dlg.Title := '转换格式另存为';
+    Dlg.InitialDir := ExtractFileDir(FItems[Idx].Path);
+    Dlg.FileName := FItems[Idx].Name + '_converted';
+    Dlg.Filter := 'PNG 图像 (*.png)|*.png|JPEG 图像 (*.jpg;*.jpeg)|*.jpg;*.jpeg|BMP 图像 (*.bmp)|*.bmp|TGA 图像 (*.tga)|*.tga|TIFF 图像 (*.tif;*.tiff)|*.tif;*.tiff|ICO 图标 (*.ico)|*.ico';
+    Dlg.FilterIndex := 1;
+    Dlg.DefaultExt := 'png';
+    Dlg.Options := Dlg.Options + [ofOverwritePrompt];
+    if not Dlg.Execute then Exit;
+    Ext := LowerCase(ExtractFileExt(Dlg.FileName));
+    Err := '';
+    if Ext = '.ico' then
+    begin
+      OK := CompileIcoFromImage(FPreviewImg, Dlg.FileName, '256,128,64,48,32,24,16', 'fit', Err);
+    end
+    else
+      OK := SaveImageFile(Dlg.FileName, FPreviewImg, 92, Err);
+    if OK then
+    begin
+      SetMsg('格式转换已保存：' + Dlg.FileName);
+      LoadFolder(FRootPath, Dlg.FileName);
+    end
+    else
+      SetMsg('转换失败：' + Err);
+  finally
+    Dlg.Free;
   end;
 end;
 
 procedure TIconStudioForm.BtnFavoriteClick(Sender: TObject);
 var
-  Idx: Integer;
-  Act: string;
+  Idx, P: Integer;
 begin
-  Idx := FSelectedIdx;
-  if Idx < 0 then Exit;
-  if FFav[Idx] then
+  if FSelectedItem < 0 then Exit;
+  Idx := FSelectedItem;
+  P := FFFavPaths.IndexOf(FItems[Idx].Path);
+  if P >= 0 then
   begin
-    FFav[Idx] := False;
-    Act := '已取消收藏';
+    FFFavPaths.Delete(P);
+    SetMsg('已取消收藏：' + FItems[Idx].Name);
   end
   else
   begin
-    FFav[Idx] := True;
-    Act := '已收藏';
+    FFFavPaths.Add(FItems[Idx].Path);
+    SetMsg('已收藏：' + FItems[Idx].Name);
   end;
   RefreshAll;
-  SetMsg(Act + '「' + FAssets[Idx].CnName + ' / ' + FAssets[Idx].Name + '」· 当前收藏 ' + IntToStr(FavCount) + ' 项');
 end;
 
 procedure TIconStudioForm.BtnCopyPathClick(Sender: TObject);
-var
-  Idx: Integer;
 begin
-  Idx := FSelectedIdx;
-  if Idx < 0 then Exit;
-  try
-    Clipboard.AsText := FAssets[Idx].Path;
-    SetMsg('已复制路径：' + FAssets[Idx].Path + '（剪贴板）');
-  except
-    on E: Exception do
-      SetMsg('复制路径失败：' + E.Message);
-  end;
+  if FSelectedItem < 0 then Exit;
+  Clipboard.AsText := FItems[FSelectedItem].Path;
+  SetMsg('已复制路径到剪贴板：' + FItems[FSelectedItem].Path);
 end;
 
 procedure TIconStudioForm.BtnCycleSizeClick(Sender: TObject);
 begin
-  FPreviewSizeIdx := (FPreviewSizeIdx + 1) mod 3;
-  RefreshAll;
-  SetMsg('预览尺寸已切换：' + IntToStr(PreviewPx) + ' px');
-end;
-
-procedure TIconStudioForm.PaintLargePaint(Sender: TObject);
-var
-  Idx, CX, CY, SQ, S, I, W, H: Integer;
-  Tint, BorderCol: TColor;
-  Txt: string;
-begin
-  W := PaintBoxLarge.ClientWidth;
-  H := PaintBoxLarge.ClientHeight;
-  with PaintBoxLarge.Canvas do
-  begin
-    Brush.Style := bsSolid;
-    Brush.Color := ThPreviewBg;
-    Pen.Style := psSolid;
-    Pen.Color := ThBorder;
-    Pen.Width := 1;
-    FillRect(Rect(0, 0, W, H));
-    Pen.Color := ThLine;
-    for I := 1 to 5 do
-    begin
-      MoveTo(W * I div 6, 0);
-      LineTo(W * I div 6, H);
-      MoveTo(0, H * I div 6);
-      LineTo(W, H * I div 6);
-    end;
-    Pen.Color := ThBorder;
-    Rectangle(0, 0, W, H);
-
-    Idx := FSelectedIdx;
-    if Idx < 0 then
-    begin
-      Brush.Style := bsClear;
-      Font.Name := 'Microsoft YaHei';
-      Font.Height := -15;
-      Font.Style := [fsBold];
-      Font.Color := ThSub;
-      Txt := '未选择资源';
-      TextOut((W - TextWidth(Txt)) div 2, (H - 22) div 2, Txt);
-      Exit;
-    end;
-
-    CX := W div 2;
-    CY := H div 2 - 2;
-    SQ := 128;
-    Tint := MixColor(FAssets[Idx].Color, 90);
-    BorderCol := MixColor(FAssets[Idx].Color, 55);
-    Brush.Style := bsSolid;
-    Brush.Color := ThCard;
-    Pen.Style := psSolid;
-    Pen.Color := ThBorder;
-    Pen.Width := 1;
-    Rectangle(CX - SQ div 2, CY - SQ div 2, CX + SQ div 2, CY + SQ div 2);
-
-    Brush.Color := Tint;
-    Pen.Color := BorderCol;
-    Rectangle(CX - 46, CY - 46, CX + 46, CY + 46);
-    case FPreviewSizeIdx of
-      1: S := 34;
-      2: S := 46;
-    else
-      S := 22;
-    end;
-    DrawGlyph(PaintBoxLarge.Canvas, CX, CY, S, FAssets[Idx].Glyph, FAssets[Idx].Color);
-
-    Brush.Style := bsClear;
-    Font.Name := 'Consolas';
-    Font.Height := -12;
-    Font.Style := [fsBold];
-    Font.Color := FAssets[Idx].Color;
-    TextOut(10, 8, FAssets[Idx].Fmt);
-
-    Font.Name := 'Microsoft YaHei';
-    Font.Height := -11;
-    Font.Style := [];
-    Font.Color := ThSub;
-    Txt := IntToStr(PreviewPx) + ' px';
-    TextOut(W - TextWidth(Txt) - 10, 8, Txt);
-  end;
+  FThumbSizeIdx := (FThumbSizeIdx + 1) mod 3;
+  ApplyGridMetrics;
+  if FSelectedItem >= 0 then
+    BtnCycleSize.Caption := Format('⇄ 缩略图尺寸：%d px', [PreviewBox]);
+  GridAssets.Invalidate;
+  SetMsg(Format('缩略图尺寸已切换为 %d px', [PreviewBox]));
 end;
 
 end.

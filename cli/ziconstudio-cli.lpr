@@ -1,4 +1,4 @@
-{ Z-IconStudio CLI - JSON command line front end for icon library workflows }
+{ Z-IconStudio CLI - JSON command line front end for icon and image workflows }
 program ziconstudio_cli;
 
 {$mode objfpc}{$H+}
@@ -7,7 +7,7 @@ program ziconstudio_cli;
 uses
   SysUtils,
   {$IFDEF MSWINDOWS}Windows,{$ENDIF}
-  Z.IconStudio.Types, Z.IconStudio.Service;
+  Z.IconStudio.Types, Z.IconStudio.Service, Z.IconStudio.Imaging;
 
 {$IFDEF MSWINDOWS}
 function ZCommandLineToArgvW(lpCmdLine: PWideChar; var pNumArgs: Integer): PPWideChar;
@@ -62,13 +62,11 @@ begin
   end;
 end;
 
-function HasFlag(const Name: string): Boolean;
-var
-  I: Integer;
+function Pick2(First: Integer; const ArgName: string): string;
 begin
-  for I := 1 to ParamCount do
-    if RawArg(I) = '--' + Name then Exit(True);
-  Result := False;
+  if Positional(First) <> '' then Result := Positional(First)
+  else if ArgValue(ArgName, '') <> '' then Result := ArgValue(ArgName, '')
+  else Result := '';
 end;
 
 procedure WriteOut(const S: string);
@@ -77,8 +75,8 @@ begin
 end;
 
 var
-  Cmd, Q, Cat, Fmt, Folder, OutFile: string;
-  Limit: Integer;
+  Cmd, Q, Cat, Fmt, Folder, OutFile, Src, Dst, Mode, FitMode, Sizes, NameBase: string;
+  Limit, Quality, MaxW, MaxH, W, H, Size, X, Y: Integer;
 begin
   {$IFDEF MSWINDOWS}SetConsoleOutputCP(65001);{$ENDIF}
   SetMultiByteConversionCodePage(CP_UTF8);
@@ -86,12 +84,20 @@ begin
   if (Cmd = '') or (Cmd = 'help') or (Cmd = '--help') or (Cmd = '-h') then
   begin
     WriteOut('{"ok":true,"name":"ziconstudio-cli","version":"' + IconStudioVersion +
-      '","usage":"ziconstudio-cli <capabilities|list|search|scan|inspect|export|selfcheck> [options]",' +
+      '","usage":"ziconstudio-cli <capabilities|list|search|scan|inspect|export|selfcheck|info|convert|resize|crop|compile-ico|extract-ico|batch|icon-set> [options]",' +
       '"examples":[' +
       '{"cmd":"ziconstudio-cli list --category=导航 --format=SVG --json"},' +
       '{"cmd":"ziconstudio-cli search arrow --json"},' +
       '{"cmd":"ziconstudio-cli scan .\\assets --json"},' +
       '{"cmd":"ziconstudio-cli inspect home --json"},' +
+      '{"cmd":"ziconstudio-cli info .\\app.png --json"},' +
+      '{"cmd":"ziconstudio-cli convert .\\app.png .\\app.jpg --quality=90 --json"},' +
+      '{"cmd":"ziconstudio-cli resize .\\app.png .\\app_256.png --width=256 --height=256 --mode=bilinear --json"},' +
+      '{"cmd":"ziconstudio-cli crop .\\app.png .\\app_crop.png --x=0 --y=0 --width=128 --height=128 --json"},' +
+      '{"cmd":"ziconstudio-cli compile-ico .\\app.png .\\app.ico --sizes=16,24,32,48,64,128,256 --fit=fit --json"},' +
+      '{"cmd":"ziconstudio-cli extract-ico .\\app.ico --out=.\\ico_layers --json"},' +
+      '{"cmd":"ziconstudio-cli batch .\\icons --out=.\\out --format=PNG --quality=90 --json"},' +
+      '{"cmd":"ziconstudio-cli icon-set .\\app.png --out=.\\app_assets --name=app --json"},' +
       '{"cmd":"ziconstudio-cli export catalog.json --json"},' +
       '{"cmd":"ziconstudio-cli selfcheck --json"}]}');
     Exit;
@@ -124,8 +130,8 @@ begin
   end;
   if Cmd = 'scan' then
   begin
-    Folder := Positional(1);
-    if Folder = '' then Folder := ArgValue('folder', '');
+    Folder := Pick2(1, 'folder');
+    if Folder = '' then Folder := ArgValue('path', '');
     WriteOut(ScanLibraryJSON(Folder));
     Exit;
   end;
@@ -147,6 +153,90 @@ begin
   if Cmd = 'selfcheck' then
   begin
     WriteOut(SelfcheckJSON);
+    Exit;
+  end;
+  if Cmd = 'info' then
+  begin
+    Src := Pick2(1, 'path');
+    WriteOut(ImageInfoJSON(Src));
+    Exit;
+  end;
+  if Cmd = 'convert' then
+  begin
+    Src := Pick2(1, 'src');
+    Dst := Positional(2);
+    if Dst = '' then Dst := ArgValue('dst', '');
+    if Dst = '' then Dst := ArgValue('output', '');
+    Fmt := ArgValue('format', '');
+    Quality := StrToIntDef(ArgValue('quality', '90'), 90);
+    MaxW := StrToIntDef(ArgValue('max-width', '0'), 0);
+    MaxH := StrToIntDef(ArgValue('max-height', '0'), 0);
+    WriteOut(ConvertImageJSON(Src, Dst, Fmt, Quality, MaxW, MaxH));
+    Exit;
+  end;
+  if Cmd = 'resize' then
+  begin
+    Src := Pick2(1, 'src');
+    Dst := Positional(2);
+    if Dst = '' then Dst := ArgValue('dst', '');
+    if Dst = '' then Dst := ArgValue('output', '');
+    W := StrToIntDef(ArgValue('width', '0'), 0);
+    H := StrToIntDef(ArgValue('height', '0'), 0);
+    Mode := ArgValue('mode', 'bilinear');
+    WriteOut(ResizeImageJSON(Src, Dst, W, H, Mode));
+    Exit;
+  end;
+  if Cmd = 'crop' then
+  begin
+    Src := Pick2(1, 'src');
+    Dst := Positional(2);
+    if Dst = '' then Dst := ArgValue('dst', '');
+    if Dst = '' then Dst := ArgValue('output', '');
+    X := StrToIntDef(ArgValue('x', '0'), 0);
+    Y := StrToIntDef(ArgValue('y', '0'), 0);
+    W := StrToIntDef(ArgValue('width', '0'), 0);
+    H := StrToIntDef(ArgValue('height', '0'), 0);
+    WriteOut(CropImageJSON(Src, Dst, X, Y, W, H));
+    Exit;
+  end;
+  if Cmd = 'compile-ico' then
+  begin
+    Src := Pick2(1, 'src');
+    Dst := Positional(2);
+    if Dst = '' then Dst := ArgValue('dst', '');
+    if Dst = '' then Dst := ArgValue('output', '');
+    Sizes := ArgValue('sizes', '16,24,32,48,64,128,256');
+    FitMode := ArgValue('fit', 'fit');
+    WriteOut(CompileIcoJSON(Src, Dst, Sizes, FitMode));
+    Exit;
+  end;
+  if Cmd = 'extract-ico' then
+  begin
+    Src := Pick2(1, 'src');
+    Dst := Positional(2);
+    if Dst = '' then Dst := ArgValue('out', '');
+    if Dst = '' then Dst := ArgValue('outdir', '');
+    WriteOut(ExtractIcoJSON(Src, Dst));
+    Exit;
+  end;
+  if Cmd = 'batch' then
+  begin
+    Folder := Pick2(1, 'folder');
+    OutFile := ArgValue('out', '');
+    if OutFile = '' then OutFile := ArgValue('outdir', '');
+    Fmt := ArgValue('format', 'PNG');
+    Quality := StrToIntDef(ArgValue('quality', '90'), 90);
+    Size := StrToIntDef(ArgValue('size', '0'), 0);
+    WriteOut(BatchConvertJSON(Folder, Fmt, OutFile, Quality, Size));
+    Exit;
+  end;
+  if Cmd = 'icon-set' then
+  begin
+    Src := Pick2(1, 'src');
+    OutFile := ArgValue('out', '');
+    if OutFile = '' then OutFile := ArgValue('outdir', '');
+    NameBase := ArgValue('name', '');
+    WriteOut(IconSetJSON(Src, OutFile, NameBase));
     Exit;
   end;
   WriteOut('{"ok":false,"error":"unknown_command","errorCode":2,"command":"' +

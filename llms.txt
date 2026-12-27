@@ -1,38 +1,9 @@
-# Z-IconStudio
-
-Z-IconStudio is a Z-Series tool project implemented in pure Free Pascal (FPC 3.2.2) + Lazarus/LCL.
-It is an icon and asset browser for Z-Series APP/UI icon library work, derived from LCL-UI-Lab Lab46.
-
-## Core facts
-
-- Version: 1.0.0; license: GPL-3.0-or-later.
-- Tested platform: Windows x64 (Lazarus/FPC 3.2.2). Linux/macOS are not verified in this release.
-- Three entries:
-  - `ziconstudio.exe` — LCL desktop workbench (20 built-in icons, 5 categories, 3 formats, light/dark themes, preview 48/72/96 px).
-  - `ziconstudio-cli.exe` — commands: capabilities, list, search, scan, inspect, export, selfcheck (UTF-8 JSON output).
-  - `ziconstudio-mcp.exe` — stdio JSON-RPC 2.0 (protocol 2024-11-05) with 7 tools.
-- Built-in catalog: 20 icons — navigation 5, action 6, status 4, media 3, brand 2; SVG 12, PNG 5, ICO 3.
-- UI shortcuts: F favorite, C copy path, T toggle theme, Ctrl+F focus search, Esc clear search.
-- Startup options: `--theme=light|dark`, `--scenario=0..7`.
-
-## MCP tools (7)
-
-iconstudio_capabilities, iconstudio_list_assets, iconstudio_search_assets,
-iconstudio_scan_library, iconstudio_inspect_asset, iconstudio_export_catalog, iconstudio_selfcheck.
-
-## Build
-
-Windows x64 + Lazarus/FPC 3.2.2 + PascalMake: `pmmake pmmake.pms --build` -> `bin/ziconstudio.exe`, `bin/ziconstudio-cli.exe`, `bin/ziconstudio-mcp.exe`.
-Smoke: `.\scripts\smoke_test.ps1`. Package: `.\scripts\package.ps1`.
-
-## Boundaries
-
-- Desktop UI only shows the built-in 20-icon catalog; external folder scanning is CLI/MCP only.
-- Built-in glyphs are drawn by `DrawGlyph`; logical asset paths are metadata, not bundled binary icon files.
-- MCP is stdio-only, no HTTP/SSE or auth; no concurrent request queue.
-- No icon editing, SVG rendering, online icon store, or dynamic external folder import in the GUI.
-
-## Links
-
-- Docs: docs/PRODUCT.md, docs/DESIGN.md, docs/UI_DESIGN.md, docs/CLI.md, docs/MCP_API.md, docs/verification.md
-- Screenshots: assets/screenshots/*.png (4 real client-area captures)
+# Z-IconStudio 2.0.0
+> Z-series icon and image workbench (Lazarus/LCL + FPC) with CLI and MCP.
+- Desktop: bin/ziconstudio.exe --path=<folder> | --file=<file> | --theme=dark | --scenario=0..9
+- CLI: bin/ziconstudio-cli.exe <capabilities|list|search|scan|inspect|export|selfcheck|info|convert|resize|crop|compile-ico|extract-ico|batch|icon-set> [--json]
+- MCP: bin/ziconstudio-mcp.exe (stdio JSON-RPC 2.0, 15 iconstudio_* tools)
+- Read: ICO PNG JPG JPEG BMP GIF TGA TIFF (SVG metadata). Write: ICO PNG JPG BMP TGA TIFF.
+- ICO compile: sizes 16,24,32,48,64,128,256; fit/stretch/crop; <=128 BMP DIB 32bpp, 256 PNG layer.
+- Samples: examples/sample-icons (31 files); docs: docs/PRODUCT.md, DESIGN.md, UI_DESIGN.md, CLI.md, MCP_API.md, verification.md
+- License: GPL-3.0-or-later
