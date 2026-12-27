@@ -1,0 +1,456 @@
+object AiIconDialog: TAiIconDialog
+  Left = 200
+  Top = 120
+  BorderIcons = [biSystemMenu]
+  BorderStyle = bsDialog
+  Caption = 'AI 生成图标 — zSD Studio · 纯黑底转透明'
+  ClientHeight = 640
+  ClientWidth = 860
+  Constraints.MinHeight = 640
+  Constraints.MinWidth = 860
+  Font.Height = -16
+  Font.Quality = fqCleartypeNatural
+  Font.Name = 'Microsoft YaHei'
+  Position = poMainFormCenter
+  OnCloseQuery = FormCloseQuery
+  OnCreate = FormCreate
+  OnShow = FormShow
+  LCLVersion = '4.8.0.0'
+  object PanelHeader: TPanel
+    Left = 0
+    Top = 0
+    Width = 860
+    Height = 78
+    Align = alTop
+    BevelOuter = bvNone
+    Color = 3615007
+    ParentBackground = False
+    TabOrder = 0
+    object LabelTitle: TLabel
+      Left = 24
+      Top = 10
+      Width = 812
+      Height = 34
+      AutoSize = False
+      Caption = 'AI 生成图标 · zSD Studio 生图 → 纯黑底转透明'
+      Font.Height = -22
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei'
+      Font.Style = [fsBold]
+      Font.Color = 16579320
+      ParentColor = False
+      ParentFont = False
+    end
+    object LabelSub: TLabel
+      Left = 26
+      Top = 48
+      Width = 812
+      Height = 22
+      AutoSize = False
+      Caption = '本地 SD.Cpp Studio 模型 · 强制纯黑底 · 自动色键去底与去黑边 · 可选方形定尺'
+      Font.Height = -16
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei'
+      Font.Color = 14800331
+      ParentColor = False
+      ParentFont = False
+    end
+  end
+  object LabelPrompt: TLabel
+    Left = 24
+    Top = 92
+    Width = 812
+    Height = 24
+    AutoSize = False
+    Caption = '图标主题（提示词）：'
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    Font.Style = [fsBold]
+    Font.Color = 3615007
+    ParentColor = False
+    ParentFont = False
+  end
+  object EditPrompt: TEdit
+    Left = 24
+    Top = 120
+    Width = 812
+    Height = 38
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentFont = False
+    TabOrder = 1
+    TextHint = '例如：cute robot head / 蓝色玻璃风格音乐符号 / 安全盾牌'
+  end
+  object LabelStyle: TLabel
+    Left = 24
+    Top = 178
+    Width = 190
+    Height = 22
+    AutoSize = False
+    Caption = '风格：'
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentColor = False
+    ParentFont = False
+  end
+  object ComboStyle: TComboBox
+    Left = 24
+    Top = 202
+    Width = 190
+    Height = 36
+    Style = csDropDownList
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ItemHeight = 24
+    ParentFont = False
+    TabOrder = 2
+  end
+  object LabelModel: TLabel
+    Left = 230
+    Top = 178
+    Width = 250
+    Height = 22
+    AutoSize = False
+    Caption = '模型（z-image-turbo）：'
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentColor = False
+    ParentFont = False
+  end
+  object ComboModel: TComboBox
+    Left = 230
+    Top = 202
+    Width = 250
+    Height = 36
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ItemHeight = 24
+    ParentFont = False
+    TabOrder = 3
+  end
+  object LabelSize: TLabel
+    Left = 496
+    Top = 178
+    Width = 150
+    Height = 22
+    AutoSize = False
+    Caption = '生成尺寸：'
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentColor = False
+    ParentFont = False
+  end
+  object ComboSize: TComboBox
+    Left = 496
+    Top = 202
+    Width = 150
+    Height = 36
+    Style = csDropDownList
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ItemHeight = 24
+    ParentFont = False
+    TabOrder = 4
+  end
+  object LabelSteps: TLabel
+    Left = 662
+    Top = 178
+    Width = 70
+    Height = 22
+    AutoSize = False
+    Caption = '步数：'
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentColor = False
+    ParentFont = False
+  end
+  object EditSteps: TEdit
+    Left = 662
+    Top = 202
+    Width = 70
+    Height = 36
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentFont = False
+    TabOrder = 5
+    Text = '8'
+  end
+  object LabelCfg: TLabel
+    Left = 748
+    Top = 178
+    Width = 88
+    Height = 22
+    AutoSize = False
+    Caption = 'CFG：'
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentColor = False
+    ParentFont = False
+  end
+  object EditCfg: TEdit
+    Left = 748
+    Top = 202
+    Width = 88
+    Height = 36
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentFont = False
+    TabOrder = 6
+    Text = '1.0'
+  end
+  object LabelSeed: TLabel
+    Left = 24
+    Top = 254
+    Width = 130
+    Height = 22
+    AutoSize = False
+    Caption = '种子（-1 随机）：'
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentColor = False
+    ParentFont = False
+  end
+  object EditSeed: TEdit
+    Left = 24
+    Top = 278
+    Width = 130
+    Height = 36
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentFont = False
+    TabOrder = 7
+    Text = '-1'
+  end
+  object CheckAutoKey: TCheckBox
+    Left = 174
+    Top = 284
+    Width = 340
+    Height = 26
+    Caption = '生成后自动纯黑底 → 透明 PNG（推荐）'
+    Checked = True
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentFont = False
+    State = cbChecked
+    TabOrder = 8
+  end
+  object LabelTol: TLabel
+    Left = 24
+    Top = 332
+    Width = 90
+    Height = 22
+    AutoSize = False
+    Caption = '色键容差：'
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentColor = False
+    ParentFont = False
+  end
+  object EditTol: TEdit
+    Left = 24
+    Top = 356
+    Width = 80
+    Height = 36
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentFont = False
+    TabOrder = 9
+    Text = '16'
+  end
+  object LabelSoft: TLabel
+    Left = 120
+    Top = 332
+    Width = 90
+    Height = 22
+    AutoSize = False
+    Caption = '柔边范围：'
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentColor = False
+    ParentFont = False
+  end
+  object EditSoft: TEdit
+    Left = 120
+    Top = 356
+    Width = 80
+    Height = 36
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentFont = False
+    TabOrder = 10
+    Text = '48'
+  end
+  object LabelMode: TLabel
+    Left = 220
+    Top = 332
+    Width = 210
+    Height = 22
+    AutoSize = False
+    Caption = '色键模式：'
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentColor = False
+    ParentFont = False
+  end
+  object ComboMode: TComboBox
+    Left = 220
+    Top = 356
+    Width = 210
+    Height = 36
+    Style = csDropDownList
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ItemHeight = 24
+    ParentFont = False
+    TabOrder = 11
+  end
+  object LabelIconSize: TLabel
+    Left = 450
+    Top = 332
+    Width = 150
+    Height = 22
+    AutoSize = False
+    Caption = '成品图标尺寸：'
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentColor = False
+    ParentFont = False
+  end
+  object ComboIconSize: TComboBox
+    Left = 450
+    Top = 356
+    Width = 150
+    Height = 36
+    Style = csDropDownList
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ItemHeight = 24
+    ParentFont = False
+    TabOrder = 12
+  end
+  object CheckDecontam: TCheckBox
+    Left = 622
+    Top = 358
+    Width = 214
+    Height = 26
+    Caption = '边缘去黑边（颜色去污）'
+    Checked = True
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentFont = False
+    State = cbChecked
+    TabOrder = 13
+  end
+  object CheckKeepRaw: TCheckBox
+    Left = 24
+    Top = 404
+    Width = 420
+    Height = 26
+    Caption = '保留黑底母版（另存 *_raw.png，便于重新调色键）'
+    Font.Height = -16
+    Font.Quality = fqCleartypeNatural
+    Font.Name = 'Microsoft YaHei'
+    ParentFont = False
+    TabOrder = 14
+  end
+  object PanelTip: TPanel
+    Left = 24
+    Top = 448
+    Width = 812
+    Height = 92
+    BevelOuter = bvNone
+    Color = 16448255
+    ParentBackground = False
+    TabOrder = 15
+    object LabelTip: TLabel
+      Left = 14
+      Top = 8
+      Width = 784
+      Height = 76
+      AutoSize = False
+      Caption = '提示词自动加入 pure solid black background (#000000)、single centered icon、no text / shadow / outer glow / gradient background、generous margin。zSD Studio 未启动时自动拉起；生成后自动纯黑底转透明 PNG，可继续编译 ICO 或交给 PaintFE 精修。'
+      Font.Height = -16
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei'
+      Font.Color = 4210752
+      ParentColor = False
+      ParentFont = False
+      WordWrap = True
+    end
+  end
+  object PanelFooter: TPanel
+    Left = 0
+    Top = 546
+    Width = 860
+    Height = 94
+    Align = alBottom
+    BevelOuter = bvNone
+    Color = 16777215
+    ParentBackground = False
+    TabOrder = 16
+    object LabelStatus: TLabel
+      Left = 24
+      Top = 14
+      Width = 520
+      Height = 66
+      AutoSize = False
+      Caption = '就绪：输入图标主题后点击「生成图标」。首次加载模型可能需要 30–120 秒；可用 ZICONSTUDIO_SD_MODELS_DIR 指定模型根目录。'
+      Font.Height = -16
+      Font.Quality = fqCleartypeNatural
+      Font.Name = 'Microsoft YaHei'
+      Font.Color = 4210752
+      ParentColor = False
+      ParentFont = False
+      WordWrap = True
+    end
+    object BtnGenerate: TButton
+      Left = 560
+      Top = 24
+      Width = 144
+      Height = 44
+      Caption = '✨ 生成图标'
+      Font.Height = -16
+      Font.Quality = fqCleartypeNatural
+      Font.Style = [fsBold]
+      ParentFont = False
+      TabOrder = 0
+      OnClick = BtnGenerateClick
+    end
+    object BtnCancel: TButton
+      Left = 716
+      Top = 24
+      Width = 120
+      Height = 44
+      Caption = '关闭'
+      Font.Height = -16
+      Font.Quality = fqCleartypeNatural
+      ParentFont = False
+      TabOrder = 1
+      OnClick = BtnCancelClick
+    end
+  end
+end

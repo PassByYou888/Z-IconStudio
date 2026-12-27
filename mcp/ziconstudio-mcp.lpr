@@ -7,7 +7,7 @@ program ziconstudio_mcp;
 uses
   SysUtils,
   {$IFDEF MSWINDOWS}Windows,{$ENDIF}
-  Z.IconStudio.Types, Z.IconStudio.Service, Z.IconStudio.Imaging;
+  Z.IconStudio.Types, Z.IconStudio.Service, Z.IconStudio.Imaging, Z.IconStudio.SDStudio;
 
 const
   ProtocolVersion = '2024-11-05';
@@ -15,8 +15,8 @@ const
 function ToolListJSON: string;
 begin
   Result := '{"tools":[' +
-    '{"name":"iconstudio_capabilities","description":"Return Z-IconStudio 2.1 version, supported image/video assets, launch options, integration env, CLI commands, MCP tools, filters and platform boundary.","inputSchema":{"type":"object","properties":{}}},' +
-    '{"name":"iconstudio_integration_status","description":"Report availability and resolved paths of Z-IconStudio ecosystem integrations: PaintFE-LF image editor, Z-Shotcut-LF video editor (LingoFuse bridge + runtime), Z-MediaStudio playback.","inputSchema":{"type":"object","properties":{}}},' +
+    '{"name":"iconstudio_capabilities","description":"Return Z-IconStudio 2.2 version, supported image/video assets, launch options, integration env, CLI commands, MCP tools, filters and platform boundary.","inputSchema":{"type":"object","properties":{}}},' +
+    '{"name":"iconstudio_integration_status","description":"Report availability and resolved paths of Z-IconStudio ecosystem integrations: PaintFE-LF image editor, Z-Shotcut-LF video editor (LingoFuse bridge + runtime), Z-MediaStudio playback, and zSD Studio (SD.Cpp Studio / zSDCPP-LF) AI icon generation HTTP API.","inputSchema":{"type":"object","properties":{}}},' +
     '{"name":"iconstudio_paintfe_edit","description":"Open an image in PaintFE-LF with the host-return protocol and wait for completion. Saves a new PNG (input is never overwritten); src/dst optional auto-naming when dst omitted.","inputSchema":{"type":"object","properties":{"src":{"type":"string"},"dst":{"type":"string"},"format":{"type":"string","description":"optional png/jpg/webp"},"quality":{"type":"integer"}},"required":["src"]}},' +
     '{"name":"iconstudio_shotcut_edit","description":"Open a video in Z-Shotcut-LF via its LingoFuse IPC service and wait for Finish/Export or Cancel. Exports to a new MP4 and MLT project (original untouched).","inputSchema":{"type":"object","properties":{"input":{"type":"string"},"output":{"type":"string"},"project":{"type":"string"}},"required":["input"]}},' +
     '{"name":"iconstudio_play_video","description":"Launch Z-MediaStudio to play a local video through its --play=<file> entry point.","inputSchema":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}},' +
@@ -25,7 +25,7 @@ begin
     '{"name":"iconstudio_scan_library","description":"Recursively scan a local folder for icon/image/video files (.ico .png .jpg .jpeg .bmp .gif .tga .tif .tiff .svg .mp4 .m4v .mkv .mov .avi .webm .wmv), returning format/kind metadata (max 500 results, depth 8).","inputSchema":{"type":"object","properties":{"folder":{"type":"string"}},"required":["folder"]}},' +
     '{"name":"iconstudio_inspect_asset","description":"Inspect one built-in asset by name/path, or one external icon/image file by path.","inputSchema":{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}},' +
     '{"name":"iconstudio_export_catalog","description":"Export the built-in 20-icon catalog as JSON to a local file.","inputSchema":{"type":"object","properties":{"output":{"type":"string"}},"required":["output"]}},' +
-    '{"name":"iconstudio_selfcheck","description":"Run catalog, search, category filter and imaging (PNG/ICO/JPEG) pipeline self checks.","inputSchema":{"type":"object","properties":{}}},' +
+    '{"name":"iconstudio_selfcheck","description":"Run catalog, search, category, imaging (PNG/ICO/JPEG), integration contract, zSD Studio contract and chroma-key pipeline self checks.","inputSchema":{"type":"object","properties":{}}},' +
     '{"name":"iconstudio_image_info","description":"Read metadata of an ICO/PNG/JPG/BMP/GIF/TGA/TIFF file: format, dimensions, alpha, bytes and ICO layer list.","inputSchema":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}},' +
     '{"name":"iconstudio_convert_image","description":"Convert an image between ICO/PNG/JPG/BMP/TGA/TIFF with optional JPEG quality and max width/height bounds.","inputSchema":{"type":"object","properties":{"src":{"type":"string"},"dst":{"type":"string"},"format":{"type":"string"},"quality":{"type":"integer"},"maxWidth":{"type":"integer"},"maxHeight":{"type":"integer"}},"required":["src","dst"]}},' +
     '{"name":"iconstudio_resize_image","description":"Resize an image to exact width x height (bilinear or nearest) and save as PNG/JPG/BMP/TGA/TIFF/ICO.","inputSchema":{"type":"object","properties":{"src":{"type":"string"},"dst":{"type":"string"},"width":{"type":"integer"},"height":{"type":"integer"},"mode":{"type":"string","description":"bilinear or nearest"}},"required":["src","dst","width","height"]}},' +
@@ -33,14 +33,38 @@ begin
     '{"name":"iconstudio_compile_ico","description":"Compile a source image into a multi-size Windows .ico (default sizes 16,24,32,48,64,128,256; fit modes: fit, stretch, crop).","inputSchema":{"type":"object","properties":{"src":{"type":"string"},"dst":{"type":"string"},"sizes":{"type":"string"},"fit":{"type":"string"}},"required":["src","dst"]}},' +
     '{"name":"iconstudio_extract_ico","description":"Extract every layer of an .ico file into PNG files under outDir (defaults to the ico folder).","inputSchema":{"type":"object","properties":{"ico":{"type":"string"},"outDir":{"type":"string"}},"required":["ico"]}},' +
     '{"name":"iconstudio_batch_convert","description":"Recursively convert all supported images in a folder to a target format (or square size) into outDir.","inputSchema":{"type":"object","properties":{"folder":{"type":"string"},"outDir":{"type":"string"},"format":{"type":"string"},"quality":{"type":"integer"},"size":{"type":"integer"}},"required":["folder"]}},' +
-    '{"name":"iconstudio_generate_icon_set","description":"Generate an app icon set from one source image: multi-size .ico plus PNG sizes 16/24/32/48/64/128/256 and 512.","inputSchema":{"type":"object","properties":{"src":{"type":"string"},"outDir":{"type":"string"},"name":{"type":"string"}},"required":["src"]}}' +
+    '{"name":"iconstudio_generate_icon_set","description":"Generate an app icon set from one source image: multi-size .ico plus PNG sizes 16/24/32/48/64/128/256 and 512.","inputSchema":{"type":"object","properties":{"src":{"type":"string"},"outDir":{"type":"string"},"name":{"type":"string"}},"required":["src"]}},' +
+    '{"name":"iconstudio_sd_status","description":"Probe zSD Studio (SD.Cpp Studio / zSDCPP-LF stable-diffusion.cpp) HTTP API: reachability, /health payload, resolved zSDStudio.exe path, API URL/token/backend config, model and style presets.","inputSchema":{"type":"object","properties":{"api_url":{"type":"string"},"api_token":{"type":"string"},"sd_exe":{"type":"string"},"backend":{"type":"string","description":"auto/gpu/cpu"},"timeout_ms":{"type":"integer"}}}},' +
+    '{"name":"iconstudio_generate_icon","description":"Generate an app icon with local zSD Studio (SD.Cpp Studio / stable-diffusion.cpp). Sends an icon prompt forcing a solid pure-black background, waits for the diffusion job, downloads the PNG, then by default chroma-keys black to transparent (soft edge + color decontamination) and optionally fits to icon_size. Auto-launches zSDStudio.exe --api-only when the API is not running. No Doubao image model is used.","inputSchema":{"type":"object","properties":{"prompt":{"type":"string","description":"icon subject, e.g. cute robot head"},"style":{"type":"string","description":"flat/glass/neon/3d"},"negative_prompt":{"type":"string"},"model":{"type":"string","description":"default z-image-turbo (best real-world pure black background adherence); sd-turbo is faster but weaker at background control"},"width":{"type":"integer"},"height":{"type":"integer"},"steps":{"type":"integer"},"cfg":{"type":"number"},"seed":{"type":"integer"},"sampler":{"type":"string"},"scheduler":{"type":"string"},"count":{"type":"integer","description":"1..4"},"out":{"type":"string","description":"output PNG path"},"outdir":{"type":"string"},"name":{"type":"string"},"keep_raw":{"type":"boolean"},"auto_transparent":{"type":"boolean","description":"default true: pure-black background to transparent"},"key_color":{"type":"string","description":"default #000000"},"tolerance":{"type":"integer"},"softness":{"type":"integer"},"key_mode":{"type":"string","description":"edge (default: border-connected background only, preserves dark interior details) or global (removes all near-key pixels)"},"decontaminate":{"type":"boolean"},"icon_size":{"type":"integer","description":"optional square fit, e.g. 256"},"timeout_seconds":{"type":"integer"},"api_url":{"type":"string"},"api_token":{"type":"string"},"sd_exe":{"type":"string"},"backend":{"type":"string"},"auto_start":{"type":"boolean"}},"required":["prompt"]}},' +
+    '{"name":"iconstudio_chroma_key","description":"Convert a solid or near-black background (or custom #RRGGBB key color) to a transparent PNG. mode=global removes all near-key pixels; mode=edge only removes border-connected background. Soft edge recovery and color decontamination remove dark halos. Output must be .png.","inputSchema":{"type":"object","properties":{"src":{"type":"string"},"dst":{"type":"string","description":"output .png path (auto-named when omitted)"},"color":{"type":"string","description":"key color, default #000000"},"tolerance":{"type":"integer","description":"0..255, default 16"},"softness":{"type":"integer","description":"0..255, default 48"},"mode":{"type":"string","description":"edge (default) or global"},"decontaminate":{"type":"boolean","description":"default true"}},"required":["src"]}}' +
     ']}';
+end;
+
+function JsonGetBool(const Json, Key: string; Def: Boolean): Boolean;
+var
+  P: Integer;
+  T: string;
+begin
+  Result := Def;
+  P := Pos('"' + Key + '"', Json);
+  if P = 0 then Exit;
+  P := P + Length(Key) + 2;
+  while (P <= Length(Json)) and (Json[P] <> ':') do Inc(P);
+  if P > Length(Json) then Exit;
+  Inc(P);
+  while (P <= Length(Json)) and (Json[P] in [' ', #9, #10, #13]) do Inc(P);
+  T := LowerCase(Copy(Json, P, 5));
+  if (Copy(T, 1, 4) = 'true') or (T[1] = '1') then Result := True
+  else if (Copy(T, 1, 5) = 'false') or (T[1] = '0') then Result := False;
 end;
 
 function CallTool(const Name, Args: string): string;
 var
   Q, Cat, Fmt, Folder, OutFile, Src, Dst, Mode, FitMode, Sizes, NameBase: string;
+  Color, Style, Neg, Model, Sampler, Scheduler, ApiUrl, ApiToken, SDExe, Backend: string;
   Limit, Quality, MaxW, MaxH, W, H, Size, X, Y: Integer;
+  Tol, Soft, IconSize, TimeoutSec: Int64;
+  SD: TIconGenOptions;
 begin
   if Name = 'iconstudio_capabilities' then
     Result := CapabilitiesJSON
@@ -160,6 +184,88 @@ begin
     OutFile := JsonGetString(Args, 'outDir');
     NameBase := JsonGetString(Args, 'name');
     Result := IconSetJSON(Src, OutFile, NameBase);
+  end
+  else if Name = 'iconstudio_sd_status' then
+  begin
+    ApiUrl := JsonGetString(Args, 'api_url');
+    ApiToken := JsonGetString(Args, 'api_token');
+    SDExe := JsonGetString(Args, 'sd_exe');
+    Backend := JsonGetString(Args, 'backend');
+    if ApiUrl = '' then ApiUrl := ResolveSDApiUrl;
+    if ApiToken = '' then ApiToken := ResolveSDApiToken;
+    if SDExe = '' then SDExe := ResolveSDStudioExe;
+    if Backend = '' then Backend := ResolveSDBackend;
+    TimeoutSec := JsonGetInt(Args, 'timeout_ms', 1200);
+    Result := SDStatusJSON(SDExe, ApiUrl, ApiToken, Backend, TimeoutSec);
+  end
+  else if Name = 'iconstudio_generate_icon' then
+  begin
+    FillChar(SD, SizeOf(SD), 0);
+    SD.Prompt := JsonGetString(Args, 'prompt');
+    SD.Style := JsonGetString(Args, 'style');
+    if SD.Style = '' then SD.Style := 'flat';
+    Neg := JsonGetString(Args, 'negative_prompt');
+    if Neg = '' then Neg := JsonGetString(Args, 'negative');
+    SD.NegativePrompt := Neg;
+    Model := JsonGetString(Args, 'model');
+    if Model = '' then Model := 'z-image-turbo';
+    SD.Model := Model;
+    SD.Sampler := JsonGetString(Args, 'sampler');
+    SD.Scheduler := JsonGetString(Args, 'scheduler');
+    SD.Width := JsonGetInt(Args, 'width', 512);
+    SD.Height := JsonGetInt(Args, 'height', 512);
+    SD.Steps := JsonGetInt(Args, 'steps', 0);
+    SD.Cfg := StrToFloatDef(JsonGetString(Args, 'cfg'), 0.0);
+    SD.Seed := JsonGetInt(Args, 'seed', -1);
+    SD.Count := JsonGetInt(Args, 'count', 1);
+    OutFile := JsonGetString(Args, 'out');
+    if OutFile = '' then OutFile := JsonGetString(Args, 'dst');
+    SD.OutFile := OutFile;
+    SD.OutDir := JsonGetString(Args, 'outdir');
+    if SD.OutDir = '' then SD.OutDir := JsonGetString(Args, 'out_dir');
+    SD.BaseName := JsonGetString(Args, 'name');
+    SD.TimeoutSec := JsonGetInt(Args, 'timeout_seconds', 300);
+    SD.KeepRaw := JsonGetBool(Args, 'keep_raw', False);
+    SD.AutoTransparent := JsonGetBool(Args, 'auto_transparent', True);
+    Color := JsonGetString(Args, 'key_color');
+    if Color = '' then Color := JsonGetString(Args, 'color');
+    if Color = '' then Color := '#000000';
+    SD.KeyColor := Color;
+    Tol := JsonGetInt(Args, 'tolerance', 16);
+    if Tol < 0 then Tol := 16;
+    Soft := JsonGetInt(Args, 'softness', 48);
+    if Soft < 0 then Soft := 48;
+    SD.Tolerance := Tol;
+    SD.Softness := Soft;
+    SD.KeyMode := JsonGetString(Args, 'key_mode');
+    if SD.KeyMode = '' then SD.KeyMode := JsonGetString(Args, 'mode');
+    if SD.KeyMode = '' then SD.KeyMode := 'edge';
+    SD.Decontaminate := JsonGetBool(Args, 'decontaminate', True);
+    IconSize := JsonGetInt(Args, 'icon_size', 0);
+    if IconSize < 0 then IconSize := 0;
+    SD.IconSize := IconSize;
+    SD.ApiUrl := JsonGetString(Args, 'api_url');
+    SD.ApiToken := JsonGetString(Args, 'api_token');
+    SD.SdExe := JsonGetString(Args, 'sd_exe');
+    SD.Backend := JsonGetString(Args, 'backend');
+    SD.AutoStart := JsonGetBool(Args, 'auto_start', True);
+    Result := SDGenerateIconJSON(SD);
+  end
+  else if Name = 'iconstudio_chroma_key' then
+  begin
+    Src := JsonGetString(Args, 'src');
+    Dst := JsonGetString(Args, 'dst');
+    if Dst = '' then Dst := JsonGetString(Args, 'out');
+    Color := JsonGetString(Args, 'color');
+    if Color = '' then Color := '#000000';
+    Tol := JsonGetInt(Args, 'tolerance', 16);
+    if Tol < 0 then Tol := 16;
+    Soft := JsonGetInt(Args, 'softness', 48);
+    if Soft < 0 then Soft := 48;
+    Mode := JsonGetString(Args, 'mode');
+    if Mode = '' then Mode := 'edge';
+    Result := ChromaKeyToolJSON(Src, Dst, Color, Tol, Soft, Mode,
+      JsonGetBool(Args, 'decontaminate', True));
   end
   else
     Result := '{"ok":false,"error":"unknown_tool","errorCode":404,"tool":"' +

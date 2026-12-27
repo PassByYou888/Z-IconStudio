@@ -57,6 +57,8 @@ function IntegrationsJSON: string;
 
 implementation
 
+uses Z.IconStudio.SDStudio;
+
 const
   VideoExtensions: array[0..6] of string =
     ('.mp4', '.m4v', '.mkv', '.mov', '.avi', '.webm', '.wmv');
@@ -585,7 +587,9 @@ end;
 function IntegrationsJSON: string;
 var
   PExe, SExe, MExe, BExe, LDir: string;
-  PE, SE, ME, BE, LReady: Boolean;
+  SDExe, SDApi, SDToken, SDBackend: string;
+  PE, SE, ME, BE, LReady, SDExeOk, SDReach: Boolean;
+  SDHealth, SDErr: string;
 begin
   PExe := ResolvePaintFEExe;
   SExe := ResolveShotcutExe;
@@ -593,12 +597,18 @@ begin
   BExe := ResolveShotcutBridgeExe;
   LDir := ResolveLingoFuseDir;
   LReady := LingoFuseRuntimeReady;
+  SDExe := ResolveSDStudioExe;
+  SDApi := ResolveSDApiUrl;
+  SDToken := ResolveSDApiToken;
+  SDBackend := ResolveSDBackend;
+  SDExeOk := (SDExe <> '') and FileExists(SDExe);
+  SDReach := SDProbeHealth(SDApi, SDToken, 500, SDHealth, SDErr);
   PE := PExe <> '';
   SE := SExe <> '';
   ME := MExe <> '';
   BE := BExe <> '';
   Result := '{"ok":true,"name":"Z-IconStudio integrations","version":"' + IconStudioVersion + '"' +
-    ',"pattern":"Z-Snap dual editor (PaintFE-LF + Z-Shotcut-LF) and Z-MediaStudio playback"' +
+    ',"pattern":"Z-Snap dual editor (PaintFE-LF + Z-Shotcut-LF), Z-MediaStudio playback and zSD Studio (SD.Cpp Studio) icon generation"' +
     ',"resolver":{"order":["explicit/env override","executable-relative","drive/standard install"]}' +
     ',"integrations":{' +
     '"paintfe":{"available":' + BoolS(PE) + ',"exe":"' + JEsc(PExe) + '","role":"deep image editing (host-return protocol)"' +
@@ -608,7 +618,15 @@ begin
       ',"role":"deep video editing (LingoFuse IPC service)"' +
       ',"env":["ZICONSTUDIO_SHOTCUT_EXE","ZSNAP_SHOTCUT_EXE"],"protocol":"shotcut.exe --lf-service --lf-endpoint ... + Z.Shotcut.LF.Client"},' +
     '"mediastudio":{"available":' + BoolS(ME) + ',"exe":"' + JEsc(MExe) + '","role":"video playback"' +
-      ',"env":["ZICONSTUDIO_MEDIASTUDIO_EXE","Z_MEDIASTUDIO_EXE"],"launch":"--play=<video file>"}' +
+      ',"env":["ZICONSTUDIO_MEDIASTUDIO_EXE","Z_MEDIASTUDIO_EXE"],"launch":"--play=<video file>"},' +
+    '"sdstudio":{"available":' + BoolS(SDExeOk or SDReach) + ',"reachable":' + BoolS(SDReach) +
+      ',"exe":"' + JEsc(SDExe) + '","exeExists":' + BoolS(SDExeOk) +
+      ',"apiUrl":"' + JEsc(SDApi) + '","apiTokenConfigured":' + BoolS(SDToken <> '') +
+      ',"backend":"' + JEsc(SDBackend) + '"' +
+      ',"role":"AI icon generation through local stable-diffusion.cpp (SD.Cpp Studio) + automatic black-background chroma key"' +
+      ',"env":["ZICONSTUDIO_SDSTUDIO_EXE","ZSDSTUDIO_EXE","ZICONSTUDIO_SD_API_URL","ZSDCPP_API_URL","Z_SD_API_URL","ZICONSTUDIO_SD_API_TOKEN","ZSDCPP_API_TOKEN","ZICONSTUDIO_SD_BACKEND"],' +
+      '"protocol":"zSDStudio HTTP API: GET /health, POST /v1/jobs, GET /v1/jobs/{id}, GET /v1/jobs/{id}/images/{index}; auto-launch zSDStudio.exe --api-only --backend=<auto|gpu|cpu>"' +
+      '}' +
     '},"videoExtensions":[".mp4",".m4v",".mkv",".mov",".avi",".webm",".wmv"]}';
 end;
 

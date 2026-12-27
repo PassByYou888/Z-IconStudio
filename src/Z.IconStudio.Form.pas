@@ -9,7 +9,8 @@ uses
   Classes, SysUtils, Types, LCLType, Graphics, Forms, Controls, StdCtrls, ExtCtrls,
   Grids, ComCtrls, Dialogs, Clipbrd, Math, Z.IconStudio.Types, Z.IconStudio.Imaging,
   Z.IconStudio.UiRender, Z.IconStudio.ImageEditor, Z.IconStudio.IcoCompiler,
-  PaintFE.Editor.Host, Z.IconStudio.Integrations;
+  PaintFE.Editor.Host, Z.IconStudio.Integrations, Z.IconStudio.SDStudio,
+  Z.IconStudio.Service, Z.IconStudio.AiIconDialog;
 
 type
   TMediaRec = record
@@ -81,6 +82,8 @@ type
     BtnPaintFE: TButton;
     BtnShotcut: TButton;
     BtnPlayMedia: TButton;
+    BtnAiIcon: TButton;
+    BtnChromaKey: TButton;
     LabelRightTip: TLabel;
     StatusBar1: TStatusBar;
     procedure FormCreate(Sender: TObject);
@@ -111,6 +114,8 @@ type
     procedure BtnPaintFEClick(Sender: TObject);
     procedure BtnShotcutClick(Sender: TObject);
     procedure BtnPlayMediaClick(Sender: TObject);
+    procedure BtnAiIconClick(Sender: TObject);
+    procedure BtnChromaKeyClick(Sender: TObject);
     procedure TimerAutoTimer(Sender: TObject);
   private
     FItems: array of TMediaRec;
@@ -366,7 +371,8 @@ begin
   LabelSideTip.Caption := '操作说明：' + LineEnding +
     '• 单击磁贴选择，双击打开图像编辑器' + LineEnding +
     '• F 收藏 / 取消收藏，C 复制完整路径' + LineEnding +
-    '• 支持启动参数 --path=<目录>、--file=<文件>；视频可交给 MediaStudio 播放 / Shotcut 剪辑';
+    '• 支持启动参数 --path=<目录>、--file=<文件>；视频可交给 MediaStudio 播放 / Shotcut 剪辑' + LineEnding +
+    '• ✨ AI 生成图标：本地 zSD Studio 生图并自动纯黑底转透明；◧ 黑底转透明可单独抠底';
 end;
 
 { ---------- data ---------- }
@@ -705,6 +711,7 @@ begin
     BtnPaintFE.Enabled := False;
     BtnShotcut.Enabled := False;
     BtnPlayMedia.Enabled := False;
+    BtnChromaKey.Enabled := False;
     BtnFavorite.Caption := '☆ 收藏资源';
     FPreviewOK := False;
     FPreviewItem := -1;
@@ -756,6 +763,8 @@ begin
   BtnPaintFE.Enabled := CanPaintFEEdit(It.Path);
   BtnShotcut.Enabled := CanShotcutEdit(It.Path);
   BtnPlayMedia.Enabled := CanMediaStudioPlay(It.Path);
+  BtnChromaKey.Enabled := (It.Kind <> 'vector') and (It.Kind <> 'video');
+  BtnAiIcon.Enabled := True;
   BtnFavorite.Enabled := True;
   BtnCopyPath.Enabled := True;
   BtnCycleSize.Enabled := True;
@@ -1052,7 +1061,7 @@ begin
     Inc(I);
   end;
   if FScenario < 0 then FScenario := 0;
-  if FScenario > 11 then FScenario := 11;
+  if FScenario > 13 then FScenario := 13;
 
   StatusBar1.Panels[0].Width := 700;
   StatusBar1.Panels[1].Width := 380;
@@ -1130,7 +1139,7 @@ begin
     if Found then LoadFolder(Cand, '');
   end;
   ApplyScenario(FScenario);
-  if (FScenario = 8) or (FScenario = 9) then
+  if (FScenario = 8) or (FScenario = 9) or (FScenario = 12) or (FScenario = 13) then
     FTimerAuto.Enabled := True;
 end;
 
@@ -1159,6 +1168,8 @@ begin
     9: begin FDark := False; FFmtFilter := 'PNG'; end;
     10: begin FDark := False; FFmtFilter := 'MP4'; end;
     11: begin FDark := True; FFmtFilter := 'MP4'; end;
+    12: begin FDark := False; FFmtFilter := 'PNG'; end;
+    13: begin FDark := True; FFmtFilter := 'PNG'; end;
   end;
   if ((N = 3) or (N = 10) or (N = 11)) and (Length(FItems) > 0) then
   begin
@@ -1186,6 +1197,8 @@ begin
     9: SetMsg('示例场景 9：自动打开 ICO 编译器');
     10: SetMsg('示例场景 10：视频工作台 — 视频资源与 MediaStudio 播放 / Shotcut 剪辑入口');
     11: SetMsg('示例场景 11：视频工作台深色主题 — 外部工具联动入口');
+    12: SetMsg('示例场景 12：AI 生成图标 — zSD Studio 生图 + 纯黑底自动转透明的浅色对话框');
+    13: SetMsg('示例场景 13：AI 生成图标 — zSD Studio 生图 + 纯黑底自动转透明的深色对话框');
   else
     SetMsg('就绪');
   end;
@@ -1195,7 +1208,8 @@ procedure TIconStudioForm.TimerAutoTimer(Sender: TObject);
 begin
   FTimerAuto.Enabled := False;
   if FScenario = 8 then OpenEditorForSelected
-  else if FScenario = 9 then OpenCompilerForSelected;
+  else if FScenario = 9 then OpenCompilerForSelected
+  else if (FScenario = 12) or (FScenario = 13) then BtnAiIconClick(nil);
 end;
 
 procedure TIconStudioForm.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -1591,6 +1605,73 @@ begin
     SetMsg('已启动 Z-MediaStudio 播放：' + ExtractFileName(Src))
   else
     SetMsg('无法启动 Z-MediaStudio 播放：' + Err);
+end;
+
+procedure TIconStudioForm.BtnAiIconClick(Sender: TObject);
+var
+  Dlg: TAiIconDialog;
+  OutDir, OutPath: string;
+begin
+  Dlg := TAiIconDialog.Create(Self);
+  try
+    if FRootPath <> '' then OutDir := FRootPath
+    else OutDir := IncludeTrailingPathDelimiter(ExtractFilePath(ParamStr(0))) + 'output';
+    Dlg.DefaultOutDir := OutDir;
+    Dlg.DefaultThemeDark := FDark;
+    Dlg.ShowModal;
+    OutPath := Dlg.GeneratedPath;
+    if (OutPath <> '') and FileExists(OutPath) then
+    begin
+      if (FRootPath <> '') and
+         (LowerCase(ExcludeTrailingPathDelimiter(ExtractFileDir(ExpandFileName(OutPath)))) =
+          LowerCase(ExcludeTrailingPathDelimiter(ExpandFileName(FRootPath)))) then
+        LoadFolder(FRootPath, OutPath)
+      else
+        LoadFolder(ExtractFileDir(ExpandFileName(OutPath)), OutPath);
+      SetMsg('AI 图标生成完成：' + ExtractFileName(OutPath) + '（纯黑底已自动转透明，可继续编译 ICO 或 PaintFE 精修）');
+    end
+    else if Dlg.GeneratedJSON <> '' then
+      SetMsg('AI 图标生成未完成：' + JsonGetString(Dlg.GeneratedJSON, 'message') +
+        '（' + JsonGetString(Dlg.GeneratedJSON, 'error') + '）')
+    else
+      SetMsg('已关闭 AI 生成图标对话框');
+  finally
+    Dlg.Free;
+  end;
+end;
+
+procedure TIconStudioForm.BtnChromaKeyClick(Sender: TObject);
+var
+  Idx: Integer;
+  Src, OutPath, J, Msg: string;
+begin
+  if (FSelectedItem < 0) or (FSelectedItem >= Length(FItems)) then Exit;
+  Idx := FSelectedItem;
+  Src := FItems[Idx].Path;
+  if (FItems[Idx].Kind = 'video') or (FItems[Idx].Fmt = 'SVG') then
+  begin
+    SetMsg('黑底转透明仅支持位图图像（PNG/JPG/BMP/GIF/TGA/TIFF/ICO），视频与 SVG 请使用对应工具。');
+    Exit;
+  end;
+  SetMsg('正在执行黑底转透明：' + ExtractFileName(Src) + '（色键 #000000，容差 16，柔边 48，自动去黑边）');
+  StatusBar1.Repaint;
+  J := ChromaKeyToolJSON(Src, '', '#000000', 16, 48, 'edge', True);
+  if JsonGetString(J, 'ok') = 'true' then
+  begin
+    OutPath := JsonGetString(J, 'output');
+    if FileExists(OutPath) then
+    begin
+      LoadFolder(FRootPath, OutPath);
+      Msg := Format('黑底转透明完成：已生成 %s（%d×%d，移除 %d 像素，柔边还原 %d 像素，原图保留）',
+        [ExtractFileName(OutPath), JsonGetInt(J, 'width', 0), JsonGetInt(J, 'height', 0),
+         JsonGetInt(J, 'removedPixels', 0), JsonGetInt(J, 'semiTransparentPixels', 0)]);
+      SetMsg(Msg);
+    end
+    else
+      SetMsg('黑底转透明完成但输出文件不存在：' + OutPath);
+  end
+  else
+    SetMsg('黑底转透明失败：' + JsonGetString(J, 'message') + '（' + JsonGetString(J, 'error') + '）');
 end;
 
 end.
