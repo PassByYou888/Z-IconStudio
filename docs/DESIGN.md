@@ -9,7 +9,7 @@ src/                 Pascal 源码
   Z.IconStudio.Form.pas     LCL 主窗体逻辑（与 .lfm 成对）
   Z.IconStudio.Form.lfm     LCL 窗体设计文件
   ziconstudio.lpr           GUI 入口
-  Z.IconStudio.lpi          Lazarus 工程（可选 IDE 打开）
+  ziconstudio.lpi           Lazarus 工程（pmmake 生成的 UI 工程元数据）
 cli/ziconstudio-cli.lpr     CLI 入口
 mcp/ziconstudio-mcp.lpr     MCP stdio 入口
 pmmake.pms                  PascalMake 构建定义（CLI / MCP / UI 三工程）
