@@ -10,6 +10,7 @@ object IconStudioForm: TIconStudioForm
   Constraints.MinHeight = 760
   Constraints.MinWidth = 1200
   Font.Height = -16
+  Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei'
   KeyPreview = True
   OnCreate = FormCreate
@@ -34,6 +35,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = 'Z-IconStudio · 图标与资源浏览器'
       Font.Height = -24
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Style = [fsBold]
       Font.Color = 16579320
@@ -48,6 +50,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '20 个图标资源 · 分类 / 搜索 / 格式筛选 · 收藏与路径复制 · 多尺寸预览 · 磁贴网格'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 14800331
       ParentColor = False
@@ -71,6 +74,7 @@ object IconStudioForm: TIconStudioForm
         Alignment = taCenter
         Caption = 'Z ICON STUDIO · v1.0.0'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei'
         Font.Style = [fsBold]
         Font.Color = 16777215
@@ -95,6 +99,7 @@ object IconStudioForm: TIconStudioForm
       Width = 220
       Height = 32
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       ParentFont = False
       TabOrder = 0
       TextHint = '搜索图标名、标签或路径…'
@@ -107,6 +112,7 @@ object IconStudioForm: TIconStudioForm
       Height = 24
       Style = csDropDownList
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       ParentFont = False
       TabOrder = 1
       OnChange = ComboFormatChange
@@ -118,6 +124,7 @@ object IconStudioForm: TIconStudioForm
       Height = 32
       Caption = '★ 仅看收藏'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       ParentFont = False
       TabOrder = 2
       OnClick = BtnFavOnlyClick
@@ -129,6 +136,7 @@ object IconStudioForm: TIconStudioForm
       Height = 32
       Caption = '⇅ 排序：默认'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       ParentFont = False
       TabOrder = 3
       OnClick = BtnSortClick
@@ -140,6 +148,7 @@ object IconStudioForm: TIconStudioForm
       Height = 32
       Caption = '✕ 清空筛选'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       ParentFont = False
       TabOrder = 4
       OnClick = BtnClearClick
@@ -151,6 +160,7 @@ object IconStudioForm: TIconStudioForm
       Height = 32
       Caption = '↺ 重置'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       ParentFont = False
       TabOrder = 5
       OnClick = BtnResetClick
@@ -163,6 +173,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '点击磁贴看详情 · F 收藏 · C 复制路径'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 8421504
       ParentColor = False
@@ -187,6 +198,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '资源分类'
       Font.Height = -18
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Style = [fsBold]
       Font.Color = 3615007
@@ -201,6 +213,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = 'zicons · 设计系统图标库'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 8421504
       ParentColor = False
@@ -216,6 +229,7 @@ object IconStudioForm: TIconStudioForm
       BorderStyle = bsNone
       Color = 16777215
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       IntegralHeight = False
       ParentFont = False
       TabOrder = 0
@@ -230,6 +244,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '资源概览'
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Style = [fsBold]
       Font.Color = 3615007
@@ -244,6 +259,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '资源总数：20 个'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 4210752
       ParentColor = False
@@ -257,6 +273,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '当前显示：20 个'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 4210752
       ParentColor = False
@@ -270,6 +287,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '已收藏：3 个'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 4210752
       ParentColor = False
@@ -283,6 +301,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '格式筛选：全部'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 4210752
       ParentColor = False
@@ -296,6 +315,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '排序方式：默认'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 4210752
       ParentColor = False
@@ -318,6 +338,7 @@ object IconStudioForm: TIconStudioForm
         AutoSize = False
         Caption = '图标库同步源'
         Font.Height = -13
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei'
         Font.Style = [fsBold]
         Font.Color = 3615007
@@ -332,6 +353,7 @@ object IconStudioForm: TIconStudioForm
         AutoSize = False
         Caption = 'Z-IconStudio v1.0.0 · 20 个矢量图标'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei'
         Font.Color = 4210752
         ParentColor = False
@@ -347,6 +369,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '操作说明：'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 8421504
       ParentColor = False
@@ -372,6 +395,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '图标资源 · 20 个'
       Font.Height = -18
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Style = [fsBold]
       Font.Color = 3615007
@@ -386,6 +410,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '全部资源 · 点击磁贴选择 · 双击收藏'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 8421504
       ParentColor = False
@@ -404,6 +429,7 @@ object IconStudioForm: TIconStudioForm
       FixedCols = 0
       FixedRows = 0
       Font.Height = -14
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       ParentFont = False
       RowCount = 5
@@ -421,6 +447,7 @@ object IconStudioForm: TIconStudioForm
       Alignment = taCenter
       Caption = '没有匹配的图标资源 · 请调整搜索或清空筛选'
       Font.Height = -18
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Style = [fsBold]
       Font.Color = 8421504
@@ -447,6 +474,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '资源详情'
       Font.Height = -18
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Style = [fsBold]
       Font.Color = 3615007
@@ -461,6 +489,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '首页 / home'
       Font.Height = -16
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Style = [fsBold]
       Font.Color = 3615007
@@ -475,6 +504,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '分类：导航 · 格式：SVG'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 8421504
       ParentColor = False
@@ -488,6 +518,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '规格：24 × 24 · 预览 48 px'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 8421504
       ParentColor = False
@@ -508,6 +539,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '标签：主页、导航、房子'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 8421504
       ParentColor = False
@@ -521,6 +553,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '路径：assets/nav/home.svg'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 4210752
       ParentColor = False
@@ -535,6 +568,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '说明：返回首页的通用入口图标。'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 4210752
       ParentColor = False
@@ -549,6 +583,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '使用场景：导航栏、面包屑与侧边菜单。'
       Font.Height = -13
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 8421504
       ParentColor = False
@@ -571,6 +606,7 @@ object IconStudioForm: TIconStudioForm
         Height = 32
         Caption = '☆ 收藏此资源'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         ParentFont = False
         TabOrder = 0
         OnClick = BtnFavoriteClick
@@ -582,6 +618,7 @@ object IconStudioForm: TIconStudioForm
         Height = 32
         Caption = '⧉ 复制路径'
         Font.Height = -14
+        Font.Quality = fqCleartypeNatural
         ParentFont = False
         TabOrder = 1
         OnClick = BtnCopyPathClick
@@ -593,6 +630,7 @@ object IconStudioForm: TIconStudioForm
         Height = 24
         Caption = '⇄ 预览尺寸：48 px'
         Font.Height = -12
+        Font.Quality = fqCleartypeNatural
         ParentFont = False
         TabOrder = 2
         OnClick = BtnCycleSizeClick
@@ -606,6 +644,7 @@ object IconStudioForm: TIconStudioForm
       AutoSize = False
       Caption = '提示：收藏与路径复制仅在本地生效；F 收藏、C 复制路径需先点击磁贴选中。'
       Font.Height = -12
+      Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
       Font.Color = 8421504
       ParentColor = False
