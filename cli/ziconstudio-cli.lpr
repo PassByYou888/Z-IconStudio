@@ -84,7 +84,7 @@ begin
   if (Cmd = '') or (Cmd = 'help') or (Cmd = '--help') or (Cmd = '-h') then
   begin
     WriteOut('{"ok":true,"name":"ziconstudio-cli","version":"' + IconStudioVersion +
-      '","usage":"ziconstudio-cli <capabilities|list|search|scan|inspect|export|selfcheck|info|convert|resize|crop|compile-ico|extract-ico|batch|icon-set> [options]",' +
+      '","usage":"ziconstudio-cli <capabilities|integrations|list|search|scan|inspect|export|selfcheck|info|convert|resize|crop|compile-ico|extract-ico|batch|icon-set|paintfe-edit|shotcut-edit|play-video> [options]",' +
       '"examples":[' +
       '{"cmd":"ziconstudio-cli list --category=导航 --format=SVG --json"},' +
       '{"cmd":"ziconstudio-cli search arrow --json"},' +
@@ -99,6 +99,10 @@ begin
       '{"cmd":"ziconstudio-cli batch .\\icons --out=.\\out --format=PNG --quality=90 --json"},' +
       '{"cmd":"ziconstudio-cli icon-set .\\app.png --out=.\\app_assets --name=app --json"},' +
       '{"cmd":"ziconstudio-cli export catalog.json --json"},' +
+      '{"cmd":"ziconstudio-cli integrations --json"},' +
+      '{"cmd":"ziconstudio-cli paintfe-edit .\\app.png --output=.\\app_refined.png --format=png --json"},' +
+      '{"cmd":"ziconstudio-cli shotcut-edit .\\demo.mp4 --output=.\\demo_edit.mp4 --json"},' +
+      '{"cmd":"ziconstudio-cli play-video .\\demo.mp4 --json"},' +
       '{"cmd":"ziconstudio-cli selfcheck --json"}]}');
     Exit;
   end;
@@ -237,6 +241,44 @@ begin
     if OutFile = '' then OutFile := ArgValue('outdir', '');
     NameBase := ArgValue('name', '');
     WriteOut(IconSetJSON(Src, OutFile, NameBase));
+    Exit;
+  end;
+  if Cmd = 'integrations' then
+  begin
+    WriteOut(IntegrationsJSONPublic);
+    Exit;
+  end;
+  if Cmd = 'paintfe-edit' then
+  begin
+    Src := Pick2(1, 'src');
+    if Src = '' then Src := ArgValue('input', '');
+    Dst := ArgValue('dst', '');
+    if Dst = '' then Dst := ArgValue('output', '');
+    if Dst = '' then Dst := Positional(2);
+    Fmt := ArgValue('format', '');
+    Quality := StrToIntDef(ArgValue('quality', '0'), 0);
+    WriteOut(PaintFEEditToolJSON(Src, Dst, Fmt, Quality));
+    Exit;
+  end;
+  if Cmd = 'shotcut-edit' then
+  begin
+    Src := Pick2(1, 'input');
+    if Src = '' then Src := ArgValue('src', '');
+    Dst := ArgValue('output', '');
+    if Dst = '' then Dst := ArgValue('dst', '');
+    if Dst = '' then Dst := ArgValue('out', '');
+    if Dst = '' then Dst := Positional(2);
+    OutFile := ArgValue('project', '');
+    if OutFile = '' then OutFile := ArgValue('mlt', '');
+    WriteOut(ShotcutEditToolJSON(Src, Dst, OutFile));
+    Exit;
+  end;
+  if Cmd = 'play-video' then
+  begin
+    Src := Pick2(1, 'path');
+    if Src = '' then Src := ArgValue('video', '');
+    if Src = '' then Src := ArgValue('file', '');
+    WriteOut(PlayVideoToolJSON(Src));
     Exit;
   end;
   WriteOut('{"ok":false,"error":"unknown_command","errorCode":2,"command":"' +

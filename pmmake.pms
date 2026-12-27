@@ -7,7 +7,7 @@ defaults begin
   debuginfo   = on;
   modes       = Release;
   defaultmode = Release;
-  unitpath    = 'src';
+  unitpath    = 'src', 'src\integrations';
   output      = 'bin';
   intdir      = 'Temp\dcu\ZIconStudio';
   emitpaths   = off;
@@ -20,6 +20,8 @@ project ZIconStudioCli begin
   source   = 'cli\ziconstudio-cli.lpr';
   unit     = 'src\Z.IconStudio.Types.pas',
              'src\Z.IconStudio.Imaging.pas',
+             'src\Z.IconStudio.Integrations.pas',
+             'src\integrations\PaintFE.Editor.Host.pas',
              'src\Z.IconStudio.Service.pas';
 end
 
@@ -31,7 +33,24 @@ project ZIconStudioMcp begin
   intdir   = 'Temp\dcu\ZIconStudioMcp';
   unit     = 'src\Z.IconStudio.Types.pas',
              'src\Z.IconStudio.Imaging.pas',
+             'src\Z.IconStudio.Integrations.pas',
+             'src\integrations\PaintFE.Editor.Host.pas',
              'src\Z.IconStudio.Service.pas';
+end
+
+project ZIconStudioShotcutBridge begin
+  kind     = console;
+  apptype  = console;
+  requires = 'FCL';
+  source   = 'tools\ziconstudio-shotcut-bridge.lpr';
+  intdir   = 'Temp\dcu\ZIconStudioShotcutBridge';
+  unit     = 'src\Z.IconStudio.Types.pas',
+             'src\Z.IconStudio.Integrations.pas',
+             'src\integrations\PaintFE.Editor.Host.pas',
+             'src\integrations\Shotcut.Video.Host.pas',
+             'src\integrations\Z.Shotcut.LF.Client.pas',
+             'src\integrations\lingofuse_import.pas',
+             'src\integrations\lingofuse_helper.pas';
 end
 
 project ZIconStudioUI begin
@@ -46,5 +65,7 @@ project ZIconStudioUI begin
              'src\Z.IconStudio.UiRender.pas',
              'src\Z.IconStudio.Types.pas',
              'src\Z.IconStudio.Imaging.pas',
+             'src\Z.IconStudio.Integrations.pas',
+             'src\integrations\PaintFE.Editor.Host.pas',
              'src\Z.IconStudio.Service.pas';
 end

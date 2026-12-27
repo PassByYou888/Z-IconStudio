@@ -6,9 +6,14 @@ unit Z.IconStudio.Service;
 
 interface
 
-uses SysUtils, Classes, Z.IconStudio.Types, Z.IconStudio.Imaging;
+uses SysUtils, Classes, Z.IconStudio.Types, Z.IconStudio.Imaging,
+  PaintFE.Editor.Host, Z.IconStudio.Integrations;
 
 function CapabilitiesJSON: string;
+function IntegrationsJSONPublic: string;
+function PaintFEEditToolJSON(const Src, Dst, Format: string; Quality: Integer): string;
+function ShotcutEditToolJSON(const InputFile, OutputFile, ProjectFile: string): string;
+function PlayVideoToolJSON(const VideoFile: string): string;
 function ListAssetsJSON(const Category, FormatName, Query: string): string;
 function SearchAssetsJSON(const Query: string; Limit: Integer): string;
 function ScanLibraryJSON(const Folder: string): string;
@@ -19,6 +24,11 @@ function JsonGetString(const Json, Key: string): string;
 function JsonGetInt(const Json, Key: string; DefaultValue: Integer): Integer;
 
 implementation
+
+function IfThenStr(B: Boolean; const A, Z: string): string;
+begin
+  if B then Result := A else Result := Z;
+end;
 
 function AssetToJSON(const A: TIconAsset; IncludeUsage: Boolean): string;
 var
@@ -81,15 +91,88 @@ begin
     ',"kind":"tool","ui":"Lazarus/LCL desktop workbench (lfm+pas)"' +
     ',"cli":"ziconstudio-cli","mcp":"ziconstudio-mcp (JSON-RPC 2.0 stdio)"' +
     ',"categories":["导航","操作","状态","媒体","品牌"]' +
-    ',"readFormats":["ICO","PNG","JPG","JPEG","BMP","GIF","TGA","TIFF","SVG(metadata)"]' +
+    ',"readFormats":["ICO","PNG","JPG","JPEG","BMP","GIF","TGA","TIFF","SVG(metadata)","MP4/M4V/MKV/MOV/AVI/WEBM/WMV(video asset)"]' +
     ',"writeFormats":["ICO","PNG","JPG","BMP","TGA","TIFF"]' +
-    ',"scanExtensions":[".ico",".png",".jpg",".jpeg",".bmp",".gif",".tga",".tif",".tiff",".svg"]' +
+    ',"scanExtensions":[".ico",".png",".jpg",".jpeg",".bmp",".gif",".tga",".tif",".tiff",".svg",".mp4",".m4v",".mkv",".mov",".avi",".webm",".wmv"]' +
     ',"builtinCount":20' +
-    ',"features":["folder path launch (--path)","image viewer","image editor (resize/crop/rotate/flip/adjust)","multi-size ICO compiler (16..256)","ICO layer extraction","format conversion PNG/JPG/BMP/GIF/TGA/TIFF","icon set generator (ico + png sizes)","batch convert","category/format/search/favorites","dual theme","catalog export"]' +
+    ',"features":["folder path launch (--path)","image viewer","image editor (resize/crop/rotate/flip/adjust)","multi-size ICO compiler (16..256)","ICO layer extraction","format conversion PNG/JPG/BMP/GIF/TGA/TIFF","icon set generator (ico + png sizes)","batch convert","category/format/search/favorites","dual theme","catalog export","video assets in folder library","PaintFE-LF deep image editing (host-return protocol)","Z-Shotcut-LF deep video editing (LingoFuse service via bridge)","Z-MediaStudio video playback (--play=<file>)"]' +
     ',"launchOptions":["--path=<dir>","--file=<file>","--theme=light|dark","--scenario=<n|editor|ico>"]' +
-    ',"cliCommands":["capabilities","list","search","scan","inspect","export","selfcheck","info","convert","resize","crop","compile-ico","extract-ico","batch","icon-set"]' +
-    ',"mcpTools":["iconstudio_capabilities","iconstudio_list_assets","iconstudio_search_assets","iconstudio_scan_library","iconstudio_inspect_asset","iconstudio_export_catalog","iconstudio_selfcheck","iconstudio_image_info","iconstudio_convert_image","iconstudio_resize_image","iconstudio_crop_image","iconstudio_compile_ico","iconstudio_extract_ico","iconstudio_batch_convert","iconstudio_generate_icon_set"]' +
-    ',"platformBoundary":{"ui":"Windows/Linux Lazarus LCL","scan":"local filesystem readable by process","mcp":"stdio; client must spawn or bridge"}}';
+    ',"cliCommands":["capabilities","integrations","list","search","scan","inspect","export","selfcheck","info","convert","resize","crop","compile-ico","extract-ico","batch","icon-set","paintfe-edit","shotcut-edit","play-video"]' +
+    ',"mcpTools":["iconstudio_capabilities","iconstudio_integration_status","iconstudio_paintfe_edit","iconstudio_shotcut_edit","iconstudio_play_video","iconstudio_list_assets","iconstudio_search_assets","iconstudio_scan_library","iconstudio_inspect_asset","iconstudio_export_catalog","iconstudio_selfcheck","iconstudio_image_info","iconstudio_convert_image","iconstudio_resize_image","iconstudio_crop_image","iconstudio_compile_ico","iconstudio_extract_ico","iconstudio_batch_convert","iconstudio_generate_icon_set"]' +
+    ',"integrationEnv":["ZICONSTUDIO_PAINTFE_EXE","ZSNAP_PAINTFE_EXE","ZICONSTUDIO_SHOTCUT_EXE","ZSNAP_SHOTCUT_EXE","ZICONSTUDIO_MEDIASTUDIO_EXE","Z_MEDIASTUDIO_EXE"]' +
+    ',"platformBoundary":{"ui":"Windows/Linux Lazarus LCL","scan":"local filesystem readable by process","mcp":"stdio; client must spawn or bridge","externalEditors":"Path resolution and host-return contract follow Z-Snap dual-editor integration; Shotcut bridge needs LingoFuse runtime DLLs"}}';
+end;
+
+function IntegrationsJSONPublic: string;
+begin
+  Result := IntegrationsJSON;
+end;
+
+function PaintFEEditToolJSON(const Src, Dst, Format: string; Quality: Integer): string;
+var
+  OutPath: string;
+  Res: TPaintFEReturnResult;
+begin
+  if Trim(Src) = '' then
+    Exit('{"ok":false,"error":"source_required","errorCode":400}');
+  if not FileExists(Src) then
+    Exit('{"ok":false,"error":"source_not_found","errorCode":404,"source":"' +
+      JsonEscape(Src) + '"}');
+  if not CanPaintFEEdit(Src) then
+    Exit('{"ok":false,"error":"unsupported_image_type","errorCode":400,"source":"' +
+      JsonEscape(Src) + '"}');
+  OutPath := Trim(Dst);
+  if OutPath = '' then OutPath := BuildPaintFEOutputPath(Src)
+  else
+  begin
+    OutPath := ExpandFileName(OutPath);
+    if ExtractFileExt(OutPath) = '' then OutPath := OutPath + '.png';
+  end;
+  RunPaintFEEdit(Src, OutPath, Trim(Format), Quality, Res);
+  Result := PaintFEResultJSON(Src, Res);
+end;
+
+function ShotcutEditToolJSON(const InputFile, OutputFile, ProjectFile: string): string;
+var
+  OutPath, ProjPath: string;
+  Res: TShotcutEditResult;
+begin
+  if Trim(InputFile) = '' then
+    Exit('{"ok":false,"error":"input_required","errorCode":400}');
+  if not FileExists(InputFile) then
+    Exit('{"ok":false,"error":"input_not_found","errorCode":404,"input":"' +
+      JsonEscape(InputFile) + '"}');
+  if not CanShotcutEdit(InputFile) then
+    Exit('{"ok":false,"error":"not_video","errorCode":400,"input":"' +
+      JsonEscape(InputFile) + '"}');
+  OutPath := Trim(OutputFile);
+  ProjPath := Trim(ProjectFile);
+  if OutPath = '' then
+  begin
+    BuildShotcutOutputPaths(InputFile, OutPath, ProjPath);
+    if ProjPath = '' then ProjPath := ChangeFileExt(OutPath, '.mlt');
+  end
+  else
+  begin
+    OutPath := ExpandFileName(OutPath);
+    if ProjPath = '' then ProjPath := ChangeFileExt(OutPath, '.mlt')
+    else ProjPath := ExpandFileName(ProjPath);
+  end;
+  RunShotcutEdit(InputFile, OutPath, ProjPath, Res);
+  Result := ShotcutResultJSON(Res);
+end;
+
+function PlayVideoToolJSON(const VideoFile: string): string;
+begin
+  if Trim(VideoFile) = '' then
+    Exit('{"ok":false,"error":"video_required","errorCode":400}');
+  if not FileExists(VideoFile) then
+    Exit('{"ok":false,"error":"video_not_found","errorCode":404,"file":"' +
+      JsonEscape(VideoFile) + '"}');
+  if not CanMediaStudioPlay(VideoFile) then
+    Exit('{"ok":false,"error":"not_video","errorCode":400,"file":"' +
+      JsonEscape(VideoFile) + '"}');
+  Result := PlayVideoJSON(VideoFile);
 end;
 
 function BuildCollectionJSON(const Assets: TIconAssetArray; const Source: string): string;
@@ -162,7 +245,7 @@ begin
     Total := Files.Count;
     Result := '{"ok":true,"source":"folder","folder":"' + JsonEscape(ExpandFileName(FolderPath)) +
       '","total":' + IntToStr(Total) + ',"count":0,"truncated":' + BoolJson(Total > 500) +
-      ',"extensions":[".ico",".png",".jpg",".jpeg",".bmp",".gif",".tga",".tif",".tiff",".svg"],"assets":['; 
+      ',"extensions":[".ico",".png",".jpg",".jpeg",".bmp",".gif",".tga",".tif",".tiff",".svg",".mp4",".m4v",".mkv",".mov",".avi",".webm",".wmv"],"assets":['; 
     Count := 0;
     for I := 0 to Files.Count - 1 do
     begin
@@ -186,11 +269,21 @@ begin
         Size := 0;
       end;
       Fmt := DetectImageFormat(Files[I]);
-      if Fmt = 'SVG' then Kind := 'vector'
-      else if Fmt = 'ICO' then Kind := 'icon'
-      else Kind := 'image';
-      W := 0; H := 0;
-      TryReadImageSize(Files[I], W, H);
+      if IsVideoMedia(Files[I]) then
+      begin
+        Fmt := UpperCase(StringReplace(ExtractFileExt(Files[I]), '.', '', []));
+        if Fmt = 'M4V' then Fmt := 'M4V';
+        Kind := 'video';
+        W := 0; H := 0;
+      end
+      else
+      begin
+        if Fmt = 'SVG' then Kind := 'vector'
+        else if Fmt = 'ICO' then Kind := 'icon'
+        else Kind := 'image';
+        W := 0; H := 0;
+        TryReadImageSize(Files[I], W, H);
+      end;
       Result := Result + '{"name":"' + JsonEscape(Name) +
         '","title":"' + JsonEscape(Name) + '","category":"' + JsonEscape(ParentCat) +
         '","format":"' + JsonEscape(Fmt) +
@@ -199,7 +292,8 @@ begin
         ',"size":"' + IntToStr(Size) + ' bytes"' +
         ',"bytes":' + IntToStr(Size) +
         ',"tags":[],"path":"' + JsonEscape(ExpandFileName(Files[I])) +
-        '","description":"external icon or image file","usage":"local icon or image library asset"}';
+        '","description":"' + IfThenStr(Kind = 'video', 'local video asset for playback or Shotcut editing', 'external icon or image file') +
+        '","usage":"' + IfThenStr(Kind = 'video', 'video playback (Z-MediaStudio) or editing (Z-Shotcut-LF)', 'local icon or image library asset') + '"}';
       Inc(Count);
     end;
     Result := Result + ']}';
@@ -245,7 +339,12 @@ begin
     '"format":"' + JsonEscape(Fmt) + '","size":"' + IntToStr(Size) + ' bytes' +
     '","tags":[],"path":"' + JsonEscape(P) + '","description":"external icon or image file",' +
     '"usage":"local icon or image library asset"';
-  if ReadImageMeta(P, Meta) then
+  if IsVideoMedia(P) then
+    Result := Result +
+      ',"width":0,"height":0,"layers":0,"layerText":"","hasAlpha":false,' +
+      '"kind":"video","playable":' + BoolJson(ResolveMediaStudioExe <> '') +
+      ',"editableWithShotcut":' + BoolJson(ResolveShotcutExe <> '') + '}'
+  else if ReadImageMeta(P, Meta) then
     Result := Result +
       ',"width":' + IntToStr(Meta.Width) + ',"height":' + IntToStr(Meta.Height) +
       ',"layers":' + IntToStr(Meta.Layers) + ',"layerText":"' + JsonEscape(Meta.LayerText) +
@@ -289,16 +388,12 @@ begin
   end;
 end;
 
-function IfThenStr(B: Boolean; const A, Z: string): string;
-begin
-  if B then Result := A else Result := Z;
-end;
-
 function SelfcheckJSON: string;
 var
   All, Nav, Arrows: TIconAssetArray;
   I: Integer;
-  OkCount, OkSearch, OkInspect, OkImg, Ok: Boolean;
+  OkCount, OkSearch, OkInspect, OkImg, OkInteg, Ok: Boolean;
+  IntJson: string;
 begin
   All := BuiltInCatalog;
   OkCount := Length(All) = 20;
@@ -320,13 +415,19 @@ begin
     end;
   OkInspect := Length(Nav) = 5;
   OkImg := Pos('"status":"PASS"', ImagingSelfcheckJSON) > 0;
-  Ok := OkCount and OkSearch and OkInspect and OkImg;
+  IntJson := IntegrationsJSON;
+  OkInteg := (Pos('"integrations":{', IntJson) > 0) and
+    (Pos('"paintfe":{"available":', IntJson) > 0) and
+    (Pos('"shotcut":{"available":', IntJson) > 0) and
+    (Pos('"mediastudio":{"available":', IntJson) > 0);
+  Ok := OkCount and OkSearch and OkInspect and OkImg and OkInteg;
   Result := '{"ok":' + BoolJson(Ok) + ',"check":"selfcheck","status":"' +
     IfThenStr(Ok, 'PASS', 'FAIL') + '","checks":[' +
     '{"name":"builtin_catalog_20","ok":' + BoolJson(OkCount) + '},' +
     '{"name":"search_arrow_returns_2","ok":' + BoolJson(OkSearch) + '},' +
     '{"name":"category_nav_returns_5","ok":' + BoolJson(OkInspect) + '},' +
-    '{"name":"imaging_png_ico_pipeline","ok":' + BoolJson(OkImg) + '}]}';
+    '{"name":"imaging_png_ico_pipeline","ok":' + BoolJson(OkImg) + '},' +
+    '{"name":"integration_status_contract","ok":' + BoolJson(OkInteg) + '}]}';
 end;
 
 function JsonGetString(const Json, Key: string): string;

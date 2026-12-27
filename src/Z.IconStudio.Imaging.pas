@@ -32,7 +32,9 @@ type
   TIntegerArrayOf = array of Integer;
 
 const
-  ReadExtensions: array[0..8] of string = ('.ico', '.png', '.jpg', '.jpeg', '.bmp', '.gif', '.tga', '.tif', '.tiff');
+  ReadExtensions: array[0..15] of string = (
+    '.ico', '.png', '.jpg', '.jpeg', '.bmp', '.gif', '.tga', '.tif', '.tiff',
+    '.mp4', '.m4v', '.mkv', '.mov', '.avi', '.webm', '.wmv');
   WriteFormats: array[0..5] of string = ('ICO', 'PNG', 'JPG', 'BMP', 'TGA', 'TIFF');
 
 { basic buffer helpers }
@@ -48,6 +50,8 @@ function TryReadImageSize(const Path: string; out W, H: Integer): Boolean;
 function DetectImageFormat(const Path: string): string;
 procedure ScanMediaFiles(const Folder: string; List: TStrings; MaxFiles: Integer = 2000);
 function IsSupportedMedia(const Path: string): Boolean;
+function IsImageMedia(const Path: string): Boolean;
+function IsVideoMedia(const Path: string): Boolean;
 function IsSupportedImageWrite(const Path: string): Boolean;
 
 { transforms }
@@ -273,15 +277,29 @@ begin
   if Result = 'SVG' then Result := 'SVG';
 end;
 
-function IsSupportedMedia(const Path: string): Boolean;
+function IsVideoMedia(const Path: string): Boolean;
+var
+  E: string;
+begin
+  E := LowerCase(ExtractFileExt(Path));
+  Result := (E = '.mp4') or (E = '.m4v') or (E = '.mkv') or (E = '.mov') or
+    (E = '.avi') or (E = '.webm') or (E = '.wmv');
+end;
+
+function IsImageMedia(const Path: string): Boolean;
 var
   E: string;
   I: Integer;
 begin
   E := LowerCase(ExtractFileExt(Path));
-  for I := Low(ReadExtensions) to High(ReadExtensions) do
+  for I := 0 to 8 do
     if E = ReadExtensions[I] then Exit(True);
   Result := E = '.svg';
+end;
+
+function IsSupportedMedia(const Path: string): Boolean;
+begin
+  Result := IsImageMedia(Path) or IsVideoMedia(Path);
 end;
 
 function IsSupportedImageWrite(const Path: string): Boolean;
@@ -1623,6 +1641,7 @@ begin
     OkCount := 0; FailCount := 0; ItemsJson := ''; ErrorsJson := '';
     for I := 0 to Files.Count - 1 do
     begin
+      if IsVideoMedia(Files[I]) then Continue;
       if LoadImageFile(Files[I], Img, Err) then
       begin
         if Size > 0 then

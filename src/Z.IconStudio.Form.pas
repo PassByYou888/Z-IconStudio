@@ -1,4 +1,4 @@
-unit Z.IconStudio.Form;
+﻿unit Z.IconStudio.Form;
 
 {$mode objfpc}{$H+}
 {$CODEPAGE UTF8}
@@ -8,7 +8,8 @@ interface
 uses
   Classes, SysUtils, Types, LCLType, Graphics, Forms, Controls, StdCtrls, ExtCtrls,
   Grids, ComCtrls, Dialogs, Clipbrd, Math, Z.IconStudio.Types, Z.IconStudio.Imaging,
-  Z.IconStudio.UiRender, Z.IconStudio.ImageEditor, Z.IconStudio.IcoCompiler;
+  Z.IconStudio.UiRender, Z.IconStudio.ImageEditor, Z.IconStudio.IcoCompiler,
+  PaintFE.Editor.Host, Z.IconStudio.Integrations;
 
 type
   TMediaRec = record
@@ -77,6 +78,9 @@ type
     BtnFavorite: TButton;
     BtnCopyPath: TButton;
     BtnCycleSize: TButton;
+    BtnPaintFE: TButton;
+    BtnShotcut: TButton;
+    BtnPlayMedia: TButton;
     LabelRightTip: TLabel;
     StatusBar1: TStatusBar;
     procedure FormCreate(Sender: TObject);
@@ -104,6 +108,9 @@ type
     procedure BtnFavoriteClick(Sender: TObject);
     procedure BtnCopyPathClick(Sender: TObject);
     procedure BtnCycleSizeClick(Sender: TObject);
+    procedure BtnPaintFEClick(Sender: TObject);
+    procedure BtnShotcutClick(Sender: TObject);
+    procedure BtnPlayMediaClick(Sender: TObject);
     procedure TimerAutoTimer(Sender: TObject);
   private
     FItems: array of TMediaRec;
@@ -234,6 +241,7 @@ begin
   if (AIdx < 0) or (AIdx >= Length(FItems)) then Exit;
   if FThumbs[AIdx] <> nil then Exit(FThumbs[AIdx]);
   if FItems[AIdx].Fmt = 'SVG' then Exit;
+  if FItems[AIdx].Kind = 'video' then Exit;
   if not LoadImageFile(FItems[AIdx].Path, Img, Err) then Exit;
   Box := PreviewBox;
   Sc := Min(Box / Max(1, Img.Width), Box / Max(1, Img.Height));
@@ -358,7 +366,7 @@ begin
   LabelSideTip.Caption := '操作说明：' + LineEnding +
     '• 单击磁贴选择，双击打开图像编辑器' + LineEnding +
     '• F 收藏 / 取消收藏，C 复制完整路径' + LineEnding +
-    '• 支持启动参数 --path=<目录> 与 --file=<文件>';
+    '• 支持启动参数 --path=<目录>、--file=<文件>；视频可交给 MediaStudio 播放 / Shotcut 剪辑';
 end;
 
 { ---------- data ---------- }
@@ -450,7 +458,13 @@ begin
       FItems[I].Layers := 0;
       FItems[I].LayerText := '';
       FItems[I].HasAlpha := False;
-      if Fmt = 'SVG' then
+      if IsVideoMedia(Full) then
+      begin
+        Fmt := UpperCase(Copy(Ext, 2, 8));
+        FItems[I].Fmt := Fmt;
+        FItems[I].Kind := 'video';
+      end
+      else if Fmt = 'SVG' then
       begin
         FItems[I].Kind := 'vector';
       end
@@ -688,7 +702,10 @@ begin
     BtnFavorite.Enabled := False;
     BtnCopyPath.Enabled := False;
     BtnCycleSize.Enabled := False;
-    BtnFavorite.Caption := '☆ 收藏此资源';
+    BtnPaintFE.Enabled := False;
+    BtnShotcut.Enabled := False;
+    BtnPlayMedia.Enabled := False;
+    BtnFavorite.Caption := '☆ 收藏资源';
     FPreviewOK := False;
     FPreviewItem := -1;
     PaintBoxLarge.Invalidate;
@@ -698,40 +715,61 @@ begin
   LabelSelName.Caption := It.Name + '.' + LowerCase(It.Fmt);
   LabelSelCategory.Caption := '分组：' + It.Category + ' · 格式：' + It.Fmt +
     ' · 类型：' + It.Kind;
-  if It.Fmt = 'SVG' then
+  if It.Kind = 'video' then
+  begin
+    LabelSelFormat.Caption := '视频文件 · 大小：' + FmtBytes(It.Bytes);
+    LabelSelLayers.Caption := '播放：Z-MediaStudio · 剪辑：Z-Shotcut-LF';
+  end
+  else if It.Fmt = 'SVG' then
     LabelSelFormat.Caption := '尺寸：矢量（元数据） · 大小：' + FmtBytes(It.Bytes)
   else
     LabelSelFormat.Caption := Format('尺寸：%d × %d px · 大小：%s', [It.W, It.H, FmtBytes(It.Bytes)]);
-  if It.Fmt = 'ICO' then
+  if It.Kind = 'video' then
+    LabelSelLayers.Caption := '播放：Z-MediaStudio · 剪辑：Z-Shotcut-LF'
+  else if It.Fmt = 'ICO' then
   begin
     Txt := Format('图层：%d 层', [It.Layers]);
     if It.LayerText <> '' then Txt := Txt + ' · 支持逐层提取 PNG';
     LabelSelLayers.Caption := Txt;
   end
+  else if It.Fmt = 'SVG' then
+    LabelSelLayers.Caption := '通道：矢量元数据'
   else
   begin
     if It.HasAlpha then Txt := '含透明通道' else Txt := '无透明通道';
     LabelSelLayers.Caption := '通道：' + Txt;
   end;
   LabelSelPath.Caption := '路径：' + WrapPathText(It.Path);
-  if It.Fmt = 'ICO' then
-    LabelSelDesc.Caption := '说明：Windows 图标容器，可提取全部图层或作为图像编辑；双击打开编辑器。'
+  if It.Kind = 'video' then
+    LabelSelDesc.Caption := '说明：视频资源，可交给 Z-MediaStudio 播放或 Z-Shotcut-LF 深度剪辑，导出新文件且保留原片。'
+  else if It.Fmt = 'ICO' then
+    LabelSelDesc.Caption := '说明：Windows 图标容器，可提取全部图层或作为图像编辑；PaintFE 可精修并另存新图。'
   else if It.Fmt = 'SVG' then
     LabelSelDesc.Caption := '说明：矢量图标（仅登记元数据，编辑与编译请先转为 PNG/ICO）。'
   else
-    LabelSelDesc.Caption := '说明：位图图像，可缩放、裁剪、旋转、调色并转换为 ICO/PNG/JPG/BMP/TGA/TIFF。';
+    LabelSelDesc.Caption := '说明：位图图像，可缩放、裁剪、旋转、调色、编译 ICO，或交给 PaintFE 深度精修并返回。';
 
-  BtnEditImage.Enabled := It.Fmt <> 'SVG';
-  BtnCompileIco.Enabled := It.Fmt <> 'SVG';
+  BtnEditImage.Enabled := (It.Kind <> 'vector') and (It.Kind <> 'video');
+  BtnCompileIco.Enabled := (It.Kind <> 'vector') and (It.Kind <> 'video');
   BtnExtractIco.Enabled := It.Fmt = 'ICO';
-  BtnConvert.Enabled := It.Fmt <> 'SVG';
+  BtnConvert.Enabled := (It.Kind <> 'vector') and (It.Kind <> 'video');
+  BtnPaintFE.Enabled := CanPaintFEEdit(It.Path);
+  BtnShotcut.Enabled := CanShotcutEdit(It.Path);
+  BtnPlayMedia.Enabled := CanMediaStudioPlay(It.Path);
   BtnFavorite.Enabled := True;
   BtnCopyPath.Enabled := True;
   BtnCycleSize.Enabled := True;
-  if IsFav(It.Path) then BtnFavorite.Caption := '★ 已收藏（点击取消）'
-  else BtnFavorite.Caption := '☆ 收藏此资源';
-  BtnCycleSize.Caption := Format('⇄ 缩略图尺寸：%d px', [PreviewBox]);
+  if IsFav(It.Path) then BtnFavorite.Caption := '★ 已收藏'
+  else BtnFavorite.Caption := '☆ 收藏资源';
+  BtnCycleSize.Caption := Format('⇄ 缩略图：%d px', [PreviewBox]);
 
+  if It.Kind = 'video' then
+    begin
+      FPreviewOK := False;
+      FPreviewItem := FSelectedItem;
+      PaintBoxLarge.Invalidate;
+      Exit;
+    end;
   if (FPreviewItem <> FSelectedItem) or (not FPreviewOK) then
   begin
     FPreviewItem := FSelectedItem;
@@ -780,7 +818,7 @@ begin
     GridAssets.Visible := False;
     LabelEmpty.Visible := True;
     if FRootPath = '' then
-      LabelEmpty.Caption := '尚未载入目录' + LineEnding + '点击“打开目录”，或使用 --path=<目录> 启动浏览图标与图片'
+      LabelEmpty.Caption := '尚未载入目录' + LineEnding + '点击“打开目录”，或使用 --path=<目录> 启动浏览图标、图像与视频'
     else if FSearch <> '' then
       LabelEmpty.Caption := '没有匹配“' + FSearch + '”的资源' + LineEnding + '调整关键词或点击“清空筛选”'
     else
@@ -791,7 +829,7 @@ begin
     GridAssets.Visible := True;
     LabelEmpty.Visible := False;
   end;
-  LabelGridTitle.Caption := Format('图标与图像资源 · %d 个', [FVisibleCount]);
+  LabelGridTitle.Caption := Format('图标 / 图像 / 视频资源 · %d 个', [FVisibleCount]);
   if FVisibleCount = 0 then
     LabelGridSummary.Caption := '没有匹配的资源 · 调整搜索、格式或分组筛选'
   else if (FSearch <> '') or (FCatSel <> '') or (FFmtFilter <> '') or FFavOnly then
@@ -857,14 +895,19 @@ begin
   else
   begin
     C.Brush.Style := bsClear;
-    if Rec.Fmt = 'SVG' then
+    if Rec.Kind = 'video' then
+      C.Font.Color := ThAccent
+    else if Rec.Fmt = 'SVG' then
       C.Font.Color := ThAccent
     else
       C.Font.Color := ThSub;
     C.Font.Height := -20;
     C.Font.Style := [fsBold];
     TY := R.Top + (Box - 22) div 2;
-    C.TextRect(R, R.Left, TY, Rec.Fmt);
+    if Rec.Kind = 'video' then
+      C.TextRect(R, R.Left, TY, '▶ 视频')
+    else
+      C.TextRect(R, R.Left, TY, Rec.Fmt);
     C.Font.Style := [];
     C.Font.Height := -13;
     C.Brush.Style := bsSolid;
@@ -883,7 +926,8 @@ begin
   C.Font.Color := ThSub;
   Inc(CY, 20);
   Cap2 := Rec.Fmt;
-  if Rec.Fmt = 'ICO' then Cap2 := Cap2 + Format(' · %d 层', [Rec.Layers])
+  if Rec.Kind = 'video' then Cap2 := '视频 · ' + Cap2
+  else if Rec.Fmt = 'ICO' then Cap2 := Cap2 + Format(' · %d 层', [Rec.Layers])
   else if Rec.W > 0 then Cap2 := Cap2 + Format(' · %dx%d', [Rec.W, Rec.H]);
   C.TextRect(Rect(Card.Left + 6, CY, Card.Right - 6, CY + 18), Card.Left + 8, CY, Cap2);
   C.Brush.Style := bsSolid;
@@ -938,7 +982,14 @@ begin
     begin
       Canvas.Font.Color := ThSub;
       Canvas.Font.Height := -13;
-      Canvas.TextOut(14, 14, '（无位图预览：SVG 矢量或未选中）');
+      if (FSelectedItem >= 0) and (FSelectedItem < Length(FItems)) and
+         (FItems[FSelectedItem].Kind = 'video') then
+      begin
+        Canvas.TextOut(14, 14, '▶ 视频资源（请在右侧选择');
+        Canvas.TextOut(14, 34, '   MediaStudio 播放或 Shotcut 剪辑）');
+      end
+      else
+        Canvas.TextOut(14, 14, '（无位图预览：SVG 矢量或未选中）');
       Exit;
     end;
     Sc := Min((ClientWidth - 24) / FPreviewImg.Width, (ClientHeight - 24) / FPreviewImg.Height);
@@ -1001,7 +1052,7 @@ begin
     Inc(I);
   end;
   if FScenario < 0 then FScenario := 0;
-  if FScenario > 9 then FScenario := 9;
+  if FScenario > 11 then FScenario := 11;
 
   StatusBar1.Panels[0].Width := 700;
   StatusBar1.Panels[1].Width := 380;
@@ -1016,6 +1067,12 @@ begin
   ComboFormat.Items.Add('TGA');
   ComboFormat.Items.Add('TIFF');
   ComboFormat.Items.Add('SVG');
+  ComboFormat.Items.Add('MP4');
+  ComboFormat.Items.Add('MKV');
+  ComboFormat.Items.Add('MOV');
+  ComboFormat.Items.Add('AVI');
+  ComboFormat.Items.Add('WEBM');
+  ComboFormat.Items.Add('WMV');
   ComboFormat.ItemIndex := 0;
 
   GridAssets.DefaultDrawing := False;
@@ -1100,11 +1157,18 @@ begin
     7: begin FDark := False; FSearch := 'zzzz'; end;
     8: begin FDark := False; FFmtFilter := 'PNG'; end;
     9: begin FDark := False; FFmtFilter := 'PNG'; end;
+    10: begin FDark := False; FFmtFilter := 'MP4'; end;
+    11: begin FDark := True; FFmtFilter := 'MP4'; end;
   end;
-  if (N = 3) and (Length(FItems) > 0) then
+  if ((N = 3) or (N = 10) or (N = 11)) and (Length(FItems) > 0) then
   begin
     for I := 0 to High(FItems) do
-      if FItems[I].Fmt = 'ICO' then begin FSelectedItem := I; Break; end;
+      if ((N = 3) and (FItems[I].Fmt = 'ICO')) or
+         (((N = 10) or (N = 11)) and (FItems[I].Kind = 'video')) then
+      begin
+        FSelectedItem := I;
+        Break;
+      end;
   end;
   ApplyTheme;
   FreeThumbs;
@@ -1120,6 +1184,8 @@ begin
     7: SetMsg('示例场景 7：空状态 — 无匹配资源时给出可恢复提示');
     8: SetMsg('示例场景 8：自动打开图像编辑器');
     9: SetMsg('示例场景 9：自动打开 ICO 编译器');
+    10: SetMsg('示例场景 10：视频工作台 — 视频资源与 MediaStudio 播放 / Shotcut 剪辑入口');
+    11: SetMsg('示例场景 11：视频工作台深色主题 — 外部工具联动入口');
   else
     SetMsg('就绪');
   end;
@@ -1136,7 +1202,7 @@ procedure TIconStudioForm.FormKeyDown(Sender: TObject; var Key: Word; Shift: TSh
 begin
   if FSelectedItem < 0 then Exit;
   if (Key = VK_F1) then
-    SetMsg('Z-IconStudio v2.0.0 · 图标与图像工作台 · 支持 --path=<目录> / --file=<文件> / --theme=dark / --scenario=N')
+    SetMsg('Z-IconStudio v' + IconStudioVersion + ' · 图标/图像/视频工作台 · 支持 --path=<目录> / --file=<文件> / --theme=dark / --scenario=N')
   else if Key = 70 then BtnFavoriteClick(nil)
   else if Key = 67 then BtnCopyPathClick(nil)
   else if Key = 13 then OpenEditorForSelected;
@@ -1247,6 +1313,11 @@ var
 begin
   if (FSelectedItem < 0) or (FSelectedItem >= Length(FItems)) then Exit;
   Idx := FSelectedItem;
+  if FItems[Idx].Kind = 'video' then
+  begin
+    BtnPlayMediaClick(nil);
+    Exit;
+  end;
   if FItems[Idx].Fmt = 'SVG' then
   begin
     SetMsg('SVG 为矢量元数据，无法直接栅格编辑；请选择 ICO/PNG/JPG/BMP/GIF/TGA/TIFF。');
@@ -1410,9 +1481,116 @@ begin
   FThumbSizeIdx := (FThumbSizeIdx + 1) mod 3;
   ApplyGridMetrics;
   if FSelectedItem >= 0 then
-    BtnCycleSize.Caption := Format('⇄ 缩略图尺寸：%d px', [PreviewBox]);
+    BtnCycleSize.Caption := Format('⇄ 缩略图：%d px', [PreviewBox]);
   GridAssets.Invalidate;
   SetMsg(Format('缩略图尺寸已切换为 %d px', [PreviewBox]));
+end;
+
+procedure TIconStudioForm.BtnPaintFEClick(Sender: TObject);
+var
+  Idx: Integer;
+  Src, OutPath: string;
+  Res: TPaintFEReturnResult;
+begin
+  if (FSelectedItem < 0) or (FSelectedItem >= Length(FItems)) then Exit;
+  Idx := FSelectedItem;
+  Src := FItems[Idx].Path;
+  if not CanPaintFEEdit(Src) then
+  begin
+    SetMsg('PaintFE 精修仅支持位图图像（ICO/PNG/JPG/BMP/GIF/TGA/TIFF），视频请使用 Shotcut 或 MediaStudio。');
+    Exit;
+  end;
+  if ResolvePaintFEExe = '' then
+  begin
+    SetMsg('未找到 PaintFE-LF：请设置 ZICONSTUDIO_PAINTFE_EXE 或 ZSNAP_PAINTFE_EXE，或安装 PaintFE。');
+    Exit;
+  end;
+  OutPath := BuildPaintFEOutputPath(Src);
+  SetMsg('正在打开 PaintFE 精修：' + ExtractFileName(Src) + '（完成后自动返回并另存新图）');
+  Hide;
+  try
+    RunPaintFEEdit(Src, OutPath, '', 0, Res);
+  finally
+    Show;
+    BringToFront;
+  end;
+  if (Res.Status = phsOk) and FileExists(Res.OutputFile) then
+  begin
+    LoadFolder(FRootPath, Res.OutputFile);
+    SetMsg('PaintFE 精修完成：已生成 ' + ExtractFileName(Res.OutputFile) + '（原图保留）');
+  end
+  else if Res.Status = phsCancelled then
+    SetMsg('已取消 PaintFE 精修，原图未改动')
+  else
+    SetMsg('PaintFE 精修未完成：' + Res.Message);
+end;
+
+procedure TIconStudioForm.BtnShotcutClick(Sender: TObject);
+var
+  Idx: Integer;
+  Src, OutPath, ProjPath: string;
+  Res: TShotcutEditResult;
+begin
+  if (FSelectedItem < 0) or (FSelectedItem >= Length(FItems)) then Exit;
+  Idx := FSelectedItem;
+  Src := FItems[Idx].Path;
+  if not CanShotcutEdit(Src) then
+  begin
+    SetMsg('Shotcut 剪辑仅支持视频文件（MP4/M4V/MKV/MOV/AVI/WEBM/WMV）。');
+    Exit;
+  end;
+  if ResolveShotcutExe = '' then
+  begin
+    SetMsg('未找到 Z-Shotcut-LF：请设置 ZICONSTUDIO_SHOTCUT_EXE 或 ZSNAP_SHOTCUT_EXE，或安装 Shotcut。');
+    Exit;
+  end;
+  if ResolveShotcutBridgeExe = '' then
+  begin
+    SetMsg('缺少 Shotcut 桥接程序 ziconstudio-shotcut-bridge.exe。');
+    Exit;
+  end;
+  if not LingoFuseRuntimeReady then
+  begin
+    SetMsg('LingoFuse 运行库缺失：请确保程序目录含 LingoFuse64.dll、z_ipc_64.dll、mimalloc64.dll。');
+    Exit;
+  end;
+  BuildShotcutOutputPaths(Src, OutPath, ProjPath);
+  SetMsg('正在打开 Z-Shotcut-LF 编辑器：完成并导出后将自动返回工作台');
+  Hide;
+  try
+    RunShotcutEdit(Src, OutPath, ProjPath, Res);
+  finally
+    Show;
+    BringToFront;
+  end;
+  if Res.Ok then
+  begin
+    LoadFolder(FRootPath, Res.OutputFile);
+    SetMsg('Shotcut 剪辑完成：已导出 ' + ExtractFileName(Res.OutputFile) + '（工程文件 ' + ExtractFileName(Res.ProjectFile) + '，原视频保留）');
+  end
+  else if Res.Cancelled then
+    SetMsg('已取消 Shotcut 剪辑，原视频保留')
+  else
+    SetMsg('Shotcut 剪辑未完成：' + Res.Message);
+end;
+
+procedure TIconStudioForm.BtnPlayMediaClick(Sender: TObject);
+var
+  Idx: Integer;
+  Src, Err: string;
+begin
+  if (FSelectedItem < 0) or (FSelectedItem >= Length(FItems)) then Exit;
+  Idx := FSelectedItem;
+  Src := FItems[Idx].Path;
+  if not CanMediaStudioPlay(Src) then
+  begin
+    SetMsg('MediaStudio 播放仅支持视频文件（MP4/M4V/MKV/MOV/AVI/WEBM/WMV）。');
+    Exit;
+  end;
+  if LaunchMediaStudio(Src, Err) then
+    SetMsg('已启动 Z-MediaStudio 播放：' + ExtractFileName(Src))
+  else
+    SetMsg('无法启动 Z-MediaStudio 播放：' + Err);
 end;
 
 end.

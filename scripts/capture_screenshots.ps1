@@ -7,6 +7,7 @@ $shots = Join-Path $repo 'assets\screenshots'
 New-Item -ItemType Directory -Force -Path $shots | Out-Null
 $cap = Join-Path $repo 'scripts\capture_window.ps1'
 $sample = Join-Path $repo 'examples\sample-icons'
+$videos = Join-Path $repo 'examples\sample-videos'
 
 & $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=1 --theme=light" -OutFile (Join-Path $shots '01_main_light.png') -WindowClassLike 'Window' -WindowTitleLike 'Workbench' -WaitMs 1800
 & $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=2 --theme=dark" -OutFile (Join-Path $shots '02_main_dark.png') -WindowClassLike 'Window' -WindowTitleLike 'Workbench' -WaitMs 1800
@@ -18,5 +19,9 @@ Get-Process ziconstudio -ErrorAction SilentlyContinue | Stop-Process -Force
 Get-Process ziconstudio -ErrorAction SilentlyContinue | Stop-Process -Force
 & $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=6 --theme=dark" -OutFile (Join-Path $shots '07_group_dark.png') -WindowClassLike 'Window' -WindowTitleLike 'Workbench' -WaitMs 1800
 & $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=7 --theme=light" -OutFile (Join-Path $shots '08_empty_light.png') -WindowClassLike 'Window' -WindowTitleLike 'Workbench' -WaitMs 1800
+Get-Process ziconstudio -ErrorAction SilentlyContinue | Stop-Process -Force
+& $cap -Exe $exe -Arguments "--path=`"$videos`" --scenario=10 --theme=light" -OutFile (Join-Path $shots '09_video_light.png') -WindowClassLike 'Window' -WindowTitleLike 'Workbench' -WaitMs 1800
+Get-Process ziconstudio -ErrorAction SilentlyContinue | Stop-Process -Force
+& $cap -Exe $exe -Arguments "--path=`"$videos`" --scenario=11 --theme=dark" -OutFile (Join-Path $shots '10_video_dark.png') -WindowClassLike 'Window' -WindowTitleLike 'Workbench' -WaitMs 1800
 Get-Process ziconstudio -ErrorAction SilentlyContinue | Stop-Process -Force
 Get-ChildItem -LiteralPath $shots -Filter '*.png' | Select-Object Name, Length | Format-Table -AutoSize

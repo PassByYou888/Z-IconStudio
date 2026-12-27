@@ -20,7 +20,7 @@
                     </Target>
                     <SearchPaths>
                         <IncludeFiles Value="$(ProjOutDir)"/>
-                        <OtherUnitFiles Value="."/>
+                        <OtherUnitFiles Value=".;integrations"/>
                         <UnitOutputDirectory Value="Temp\dcu\ZIconStudioUI"/>
                     </SearchPaths>
                     <CodeGeneration>
@@ -98,6 +98,14 @@
                 <IsPartOfProject Value="True"/>
             </Unit>
             <Unit>
+                <Filename Value="Z.IconStudio.Integrations.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="integrations\PaintFE.Editor.Host.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
                 <Filename Value="Z.IconStudio.Service.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>
@@ -111,7 +119,7 @@
         </Target>
         <SearchPaths>
             <IncludeFiles Value="$(ProjOutDir)"/>
-            <OtherUnitFiles Value="."/>
+            <OtherUnitFiles Value=".;integrations"/>
             <UnitOutputDirectory Value="Temp\dcu\ZIconStudioUI"/>
         </SearchPaths>
         <CodeGeneration>

@@ -1,5 +1,20 @@
 # Changelog
 
+## v2.1.0 (2026-12-28)
+
+- 工作台升级为「图标·图像·视频工作台」：目录扫描扩展为 16 类扩展名（新增 MP4/M4V/MKV/MOV/AVI/WEBM/WMV 视频资源），视频以 `kind:"video"` 登记并显示 ▶ 占位缩略图。
+- 接入 Z 系工具体系（LingoFuse / 宿主协议）：
+  - PaintFE-LF 图片深度精修：`PaintFE.Editor.Host` 宿主返回协议，自动另存 `<stem>_paintfe_<时间戳>.png`，取消不改原图。
+  - Z-Shotcut-LF 视频剪辑：新增独立桥接程序 `ziconstudio-shotcut-bridge.exe`（`Z.Shotcut.LF.Client` + Shotcut.Video.Host + LingoFuse 运行时），剪辑输出 `<stem>_shotcut_<时间戳>.mp4/.mlt`。
+  - Z-MediaStudio 视频播放：以 `--play=<绝对路径>` 拉起播放器（双击视频或点击播放按钮）。
+- 集成路径解析支持环境变量覆盖与自动探测：`ZICONSTUDIO_PAINTFE_EXE` / `ZSNAP_PAINTFE_EXE`、`ZICONSTUDIO_SHOTCUT_EXE` / `ZSNAP_SHOTCUT_EXE`、`ZICONSTUDIO_MEDIASTUDIO_EXE` / `Z_MEDIASTUDIO_EXE`、`ZICONSTUDIO_SHOTCUT_BRIDGE_EXE`、`ZICONSTUDIO_LINGOFUSE_DIR`。
+- 主界面操作区改为两列 5 行 10 按钮；视频检查器禁用图像类按钮、启用 Shotcut 剪辑与 MediaStudio 播放；格式筛选加入视频类型；新增 `--scenario=10/11` 视频工作台浅/深色场景。
+- CLI 扩展至 19 命令：新增 `integrations`、`paintfe-edit`、`shotcut-edit`、`play-video`；MCP 扩展至 19 工具：新增 `iconstudio_integration_status`、`iconstudio_paintfe_edit`、`iconstudio_shotcut_edit`、`iconstudio_play_video`。
+- 批量转换自动跳过视频资源；`selfcheck` 新增 `integration_status_contract`（5 项检查）。
+- 新增 `examples/sample-videos/` 2 个 ffmpeg 合成真实 MP4 样例；新增测试辅助 `tests/fake_paintfe.lpr`、`tests/fake_mediastudio.lpr`。
+- 冒烟测试扩展为 37 项全部 PASS；重拍 10 张单窗口截图；打包升级为 `Z-IconStudio-2.1.0-win64.zip`（含 4 个 exe、4 个 LingoFuse DLL、样例视频与 10 张截图）。
+- 同步修改本机 Z-MediaStudio 源码以支持 `PlayFile` 与 `--play=<file>`（官方 3.1.0 发布版尚未包含该参数）。
+
 ## v2.0.0 (2026-12-28)
 
 - 应用级支持：桌面工作台新增 `--path=<目录>` / `--file=<文件>` 启动参数，直接扫描并浏览真实目录中的图标与图像（最多 2000 个，递归 8 层）。

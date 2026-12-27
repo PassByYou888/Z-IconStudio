@@ -15,10 +15,14 @@ const
 function ToolListJSON: string;
 begin
   Result := '{"tools":[' +
-    '{"name":"iconstudio_capabilities","description":"Return Z-IconStudio 2.x version, supported read/write image formats, launch options, CLI commands, MCP tools, filters and platform boundary.","inputSchema":{"type":"object","properties":{}}},' +
+    '{"name":"iconstudio_capabilities","description":"Return Z-IconStudio 2.1 version, supported image/video assets, launch options, integration env, CLI commands, MCP tools, filters and platform boundary.","inputSchema":{"type":"object","properties":{}}},' +
+    '{"name":"iconstudio_integration_status","description":"Report availability and resolved paths of Z-IconStudio ecosystem integrations: PaintFE-LF image editor, Z-Shotcut-LF video editor (LingoFuse bridge + runtime), Z-MediaStudio playback.","inputSchema":{"type":"object","properties":{}}},' +
+    '{"name":"iconstudio_paintfe_edit","description":"Open an image in PaintFE-LF with the host-return protocol and wait for completion. Saves a new PNG (input is never overwritten); src/dst optional auto-naming when dst omitted.","inputSchema":{"type":"object","properties":{"src":{"type":"string"},"dst":{"type":"string"},"format":{"type":"string","description":"optional png/jpg/webp"},"quality":{"type":"integer"}},"required":["src"]}},' +
+    '{"name":"iconstudio_shotcut_edit","description":"Open a video in Z-Shotcut-LF via its LingoFuse IPC service and wait for Finish/Export or Cancel. Exports to a new MP4 and MLT project (original untouched).","inputSchema":{"type":"object","properties":{"input":{"type":"string"},"output":{"type":"string"},"project":{"type":"string"}},"required":["input"]}},' +
+    '{"name":"iconstudio_play_video","description":"Launch Z-MediaStudio to play a local video through its --play=<file> entry point.","inputSchema":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}},' +
     '{"name":"iconstudio_list_assets","description":"List built-in icon assets with optional category, format and keyword filters.","inputSchema":{"type":"object","properties":{"category":{"type":"string","description":"导航/操作/状态/媒体/品牌 or all"},"format":{"type":"string","description":"SVG/PNG/ICO or all"},"query":{"type":"string","description":"optional keyword"}}}},' +
     '{"name":"iconstudio_search_assets","description":"Search built-in icon assets by keyword across name, Chinese title, tags, path and description.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"limit":{"type":"integer"}},"required":["query"]}},' +
-    '{"name":"iconstudio_scan_library","description":"Recursively scan a local folder for icon and image files (.ico .png .jpg .jpeg .bmp .gif .tga .tif .tiff .svg), returning width/height/format metadata (max 500 results, depth 8).","inputSchema":{"type":"object","properties":{"folder":{"type":"string"}},"required":["folder"]}},' +
+    '{"name":"iconstudio_scan_library","description":"Recursively scan a local folder for icon/image/video files (.ico .png .jpg .jpeg .bmp .gif .tga .tif .tiff .svg .mp4 .m4v .mkv .mov .avi .webm .wmv), returning format/kind metadata (max 500 results, depth 8).","inputSchema":{"type":"object","properties":{"folder":{"type":"string"}},"required":["folder"]}},' +
     '{"name":"iconstudio_inspect_asset","description":"Inspect one built-in asset by name/path, or one external icon/image file by path.","inputSchema":{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}},' +
     '{"name":"iconstudio_export_catalog","description":"Export the built-in 20-icon catalog as JSON to a local file.","inputSchema":{"type":"object","properties":{"output":{"type":"string"}},"required":["output"]}},' +
     '{"name":"iconstudio_selfcheck","description":"Run catalog, search, category filter and imaging (PNG/ICO/JPEG) pipeline self checks.","inputSchema":{"type":"object","properties":{}}},' +
@@ -40,6 +44,28 @@ var
 begin
   if Name = 'iconstudio_capabilities' then
     Result := CapabilitiesJSON
+  else if Name = 'iconstudio_integration_status' then
+    Result := IntegrationsJSONPublic
+  else if Name = 'iconstudio_paintfe_edit' then
+  begin
+    Src := JsonGetString(Args, 'src');
+    Dst := JsonGetString(Args, 'dst');
+    Fmt := JsonGetString(Args, 'format');
+    Quality := JsonGetInt(Args, 'quality', 0);
+    Result := PaintFEEditToolJSON(Src, Dst, Fmt, Quality);
+  end
+  else if Name = 'iconstudio_shotcut_edit' then
+  begin
+    Src := JsonGetString(Args, 'input');
+    Dst := JsonGetString(Args, 'output');
+    OutFile := JsonGetString(Args, 'project');
+    Result := ShotcutEditToolJSON(Src, Dst, OutFile);
+  end
+  else if Name = 'iconstudio_play_video' then
+  begin
+    Src := JsonGetString(Args, 'path');
+    Result := PlayVideoToolJSON(Src);
+  end
   else if Name = 'iconstudio_list_assets' then
   begin
     Cat := JsonGetString(Args, 'category');

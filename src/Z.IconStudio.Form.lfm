@@ -1,9 +1,9 @@
-object IconStudioForm: TIconStudioForm
+﻿object IconStudioForm: TIconStudioForm
   Left = 20
   Top = 20
   Width = 1360
   Height = 880
-  Caption = 'Z-IconStudio Workbench — Z 系图标与图像工作台'
+  Caption = 'Z-IconStudio Workbench — Z 系图标·图像·视频工作台'
   ClientHeight = 880
   ClientWidth = 1360
   Constraints.MinHeight = 820
@@ -32,7 +32,7 @@ object IconStudioForm: TIconStudioForm
       Width = 900
       Height = 32
       AutoSize = False
-      Caption = 'Z-IconStudio · 图标与图像工作台'
+      Caption = 'Z-IconStudio · 图标 · 图像 · 视频工作台'
       Font.Height = -24
       Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
@@ -47,7 +47,7 @@ object IconStudioForm: TIconStudioForm
       Width = 1000
       Height = 22
       AutoSize = False
-      Caption = '浏览目录中的 ICO / PNG / JPG / BMP / GIF / TGA / TIFF · 图像编辑 · 多尺寸 ICO 编译与图层提取 · CLI 与 MCP 全共享'
+      Caption = '图标/图像/视频工作台 · PaintFE 精修 · Shotcut 剪辑 · MediaStudio 播放 · LingoFuse 全链共享'
       Font.Height = -13
       Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
@@ -71,7 +71,7 @@ object IconStudioForm: TIconStudioForm
         Height = 22
         AutoSize = False
         Alignment = taCenter
-        Caption = 'Z ICON STUDIO · v2.0.0'
+        Caption = 'Z ICON STUDIO · v2.1.0'
         Font.Height = -14
         Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei'
@@ -416,7 +416,7 @@ object IconStudioForm: TIconStudioForm
       Width = 520
       Height = 26
       AutoSize = False
-      Caption = '图标与图像资源 · 0 个'
+      Caption = '图标 / 图像 / 视频资源 · 0 个'
       Font.Height = -19
       Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
@@ -610,88 +610,124 @@ object IconStudioForm: TIconStudioForm
       ParentBackground = False
       TabOrder = 3
       object BtnEditImage: TButton
-        Left = 10
+        Left = 8
         Top = 8
-        Width = 296
+        Width = 146
         Height = 34
-        Caption = '✎ 打开图像编辑器'
-        Font.Height = -14
+        Caption = '✎ 图像编辑器'
+        Font.Height = -13
         Font.Quality = fqCleartypeNatural
         ParentFont = False
         TabOrder = 0
         OnClick = BtnEditImageClick
       end
       object BtnCompileIco: TButton
-        Left = 10
-        Top = 44
-        Width = 296
+        Left = 160
+        Top = 8
+        Width = 146
         Height = 34
-        Caption = '▣ 编译为多尺寸 ICO…'
-        Font.Height = -14
+        Caption = '▣ 编译 ICO…'
+        Font.Height = -13
         Font.Quality = fqCleartypeNatural
         ParentFont = False
         TabOrder = 1
         OnClick = BtnCompileIcoClick
       end
       object BtnExtractIco: TButton
-        Left = 10
-        Top = 80
-        Width = 296
+        Left = 8
+        Top = 44
+        Width = 146
         Height = 34
-        Caption = '⇩ 提取 ICO 图层…'
-        Font.Height = -14
+        Caption = '⇩ 提取 ICO 图层'
+        Font.Height = -13
         Font.Quality = fqCleartypeNatural
         ParentFont = False
         TabOrder = 2
         OnClick = BtnExtractIcoClick
       end
       object BtnConvert: TButton
-        Left = 10
-        Top = 116
-        Width = 296
+        Left = 160
+        Top = 44
+        Width = 146
         Height = 34
-        Caption = '⇄ 转换格式另存为…'
-        Font.Height = -14
+        Caption = '⇄ 格式转换'
+        Font.Height = -13
         Font.Quality = fqCleartypeNatural
         ParentFont = False
         TabOrder = 3
         OnClick = BtnConvertClick
       end
-      object BtnFavorite: TButton
-        Left = 10
-        Top = 152
-        Width = 296
-        Height = 32
-        Caption = '☆ 收藏此资源'
-        Font.Height = -14
+      object BtnPaintFE: TButton
+        Left = 8
+        Top = 80
+        Width = 146
+        Height = 34
+        Caption = '◈ PaintFE 精修'
+        Font.Height = -13
         Font.Quality = fqCleartypeNatural
         ParentFont = False
         TabOrder = 4
-        OnClick = BtnFavoriteClick
+        OnClick = BtnPaintFEClick
       end
-      object BtnCopyPath: TButton
-        Left = 10
-        Top = 188
-        Width = 296
-        Height = 32
-        Caption = '⧉ 复制路径'
-        Font.Height = -14
+      object BtnShotcut: TButton
+        Left = 160
+        Top = 80
+        Width = 146
+        Height = 34
+        Caption = '▶ Shotcut 剪辑'
+        Font.Height = -13
         Font.Quality = fqCleartypeNatural
         ParentFont = False
         TabOrder = 5
-        OnClick = BtnCopyPathClick
+        OnClick = BtnShotcutClick
       end
-      object BtnCycleSize: TButton
-        Left = 10
-        Top = 224
-        Width = 296
-        Height = 28
-        Caption = '⇄ 缩略图尺寸：中'
+      object BtnPlayMedia: TButton
+        Left = 8
+        Top = 116
+        Width = 146
+        Height = 34
+        Caption = '▶ MediaStudio 播放'
         Font.Height = -12
         Font.Quality = fqCleartypeNatural
         ParentFont = False
         TabOrder = 6
+        OnClick = BtnPlayMediaClick
+      end
+      object BtnCycleSize: TButton
+        Left = 160
+        Top = 116
+        Width = 146
+        Height = 34
+        Caption = '⇄ 缩略图：中'
+        Font.Height = -12
+        Font.Quality = fqCleartypeNatural
+        ParentFont = False
+        TabOrder = 7
         OnClick = BtnCycleSizeClick
+      end
+      object BtnFavorite: TButton
+        Left = 8
+        Top = 152
+        Width = 146
+        Height = 34
+        Caption = '☆ 收藏资源'
+        Font.Height = -13
+        Font.Quality = fqCleartypeNatural
+        ParentFont = False
+        TabOrder = 8
+        OnClick = BtnFavoriteClick
+      end
+      object BtnCopyPath: TButton
+        Left = 160
+        Top = 152
+        Width = 146
+        Height = 34
+        Caption = '⧉ 复制路径'
+        Font.Height = -13
+        Font.Quality = fqCleartypeNatural
+        ParentFont = False
+        TabOrder = 9
+        OnClick = BtnCopyPathClick
       end
     end
     object LabelRightTip: TLabel

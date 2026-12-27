@@ -1,20 +1,30 @@
 # Build the portable release package for Z-IconStudio.
-# Output: release/dist/Z-IconStudio-2.0.0-win64.zip (+ SHA-256 and byte size)
+# Output: release/dist/Z-IconStudio-2.1.0-win64.zip (+ SHA-256 and byte size)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$version = '2.0.0'
+$version = '2.1.0'
 $stage = Join-Path $env:TEMP ('Z-IconStudio-stage\Z-IconStudio-' + $version + '-win64')
 $dist = Join-Path $repo 'release\dist'
 $zip = Join-Path $dist ('Z-IconStudio-' + $version + '-win64.zip')
 if (Test-Path -LiteralPath $stage) { Remove-Item -Recurse -Force -LiteralPath $stage }
 New-Item -ItemType Directory -Force -Path $stage, $dist | Out-Null
-foreach ($exe in @('ziconstudio.exe','ziconstudio-cli.exe','ziconstudio-mcp.exe')) {
-  $src = Join-Path $repo ('bin\' + $exe)
+$requiredBin = @(
+  'ziconstudio.exe',
+  'ziconstudio-cli.exe',
+  'ziconstudio-mcp.exe',
+  'ziconstudio-shotcut-bridge.exe',
+  'LingoFuse64.dll',
+  'z_ipc_64.dll',
+  'mimalloc64.dll',
+  'mimalloc-redirect.dll'
+)
+New-Item -ItemType Directory -Force -Path (Join-Path $stage 'bin') | Out-Null
+foreach ($name in $requiredBin) {
+  $src = Join-Path $repo ('bin\' + $name)
   if (-not (Test-Path -LiteralPath $src)) { throw "Missing build output: $src (run scripts\build.ps1 first)" }
-  New-Item -ItemType Directory -Force -Path (Join-Path $stage 'bin') | Out-Null
-  Copy-Item -LiteralPath $src -Destination (Join-Path $stage ('bin\' + $exe)) -Force
+  Copy-Item -LiteralPath $src -Destination (Join-Path $stage ('bin\' + $name)) -Force
 }
-foreach ($dir in @('src','cli','mcp','scripts','docs','assets','examples','installer')) {
+foreach ($dir in @('src','cli','mcp','tools','tests','scripts','docs','assets','examples','installer')) {
   $src = Join-Path $repo $dir
   if (Test-Path -LiteralPath $src) {
     Copy-Item -LiteralPath $src -Destination (Join-Path $stage $dir) -Recurse -Force
@@ -32,13 +42,27 @@ if (Test-Path -LiteralPath $catalog) {
 # Remove local build residue and capture logs from the package.
 Get-ChildItem -LiteralPath $stage -Recurse -Directory | Where-Object { $_.Name -eq 'Temp' } | Remove-Item -Recurse -Force
 Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object { $_.Extension -in @('.log','.a') } | Remove-Item -Force
-# Remove build residue from staged source folders.
+# Remove build residue and test metadata from staged folders.
 Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object { $_.Extension -in @('.o','.ppu','.compiled','.lps') } | Remove-Item -Force
+Get-ChildItem -LiteralPath $stage -Recurse -File | Where-Object { $_.Name -like '*.meta.json' -or $_.Name -like '*_paintfe_*' -or $_.Name -like '*_shotcut_*' } | Remove-Item -Force
 $stagedFiles = @(Get-ChildItem -LiteralPath $stage -Recurse -File)
-if ($stagedFiles.Count -lt 50) { throw ("Staging looks incomplete: only " + $stagedFiles.Count + " files") }
-foreach ($exe in @('ziconstudio.exe','ziconstudio-cli.exe','ziconstudio-mcp.exe')) {
-  if (-not (Test-Path -LiteralPath (Join-Path $stage ('bin\' + $exe)))) { throw "Staged exe missing: $exe" }
+if ($stagedFiles.Count -lt 70) { throw ("Staging looks incomplete: only " + $stagedFiles.Count + " files") }
+foreach ($name in $requiredBin) {
+  if (-not (Test-Path -LiteralPath (Join-Path $stage ('bin\' + $name)))) { throw "Staged binary missing: $name" }
 }
+foreach ($rel in @(
+  'examples\sample-videos\app_demo.mp4',
+  'examples\sample-videos\motion_preview.mp4',
+  'assets\screenshots\01_main_light.png',
+  'assets\screenshots\09_video_light.png',
+  'assets\screenshots\10_video_dark.png',
+  'docs\CLI.md',
+  'docs\MCP_API.md'
+)) {
+  if (-not (Test-Path -LiteralPath (Join-Path $stage $rel))) { throw "Staged file missing: $rel" }
+}
+$shotCount = @(Get-ChildItem -LiteralPath (Join-Path $stage 'assets\screenshots') -Filter '*.png').Count
+if ($shotCount -ne 10) { throw ("Expected 10 screenshots, found " + $shotCount) }
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
 $item = Get-Item -LiteralPath $zip
@@ -46,3 +70,4 @@ $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant
 Write-Host ("ZIP: {0}" -f $zip)
 Write-Host ("SIZE: {0}" -f $item.Length)
 Write-Host ("SHA256: {0}" -f $hash)
+Write-Host ("FILES: {0}" -f $stagedFiles.Count)
