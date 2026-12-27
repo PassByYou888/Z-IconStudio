@@ -1,7 +1,7 @@
-﻿# Smoke and end-to-end checks for Z-IconStudio v2.1 (run after scripts\build.ps1).
-# Checks CLI JSON commands, imaging pipeline, folder scan, video assets,
+﻿# Smoke and end-to-end checks for Z-IconStudio v2.2 (run after pmmake build).
+# Checks CLI JSON commands, imaging pipeline, folder scan, video assets, chroma-key,
 # PaintFE host-return contract (fake editor), MediaStudio --play launch (fake),
-# Shotcut bridge guard, and MCP stdio tools (19 tools).
+# Shotcut bridge guard, zSD Studio AI icon generation via a fake HTTP API (prompt template,
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $bin = Join-Path $repo 'bin'
@@ -10,7 +10,7 @@ $mcp = Join-Path $bin 'ziconstudio-mcp.exe'
 $icons = Join-Path $repo 'examples\icons'
 $samples = Join-Path $repo 'examples\sample-icons'
 $videos = Join-Path $repo 'examples\sample-videos'
-$tmp = Join-Path $env:TEMP 'ziconstudio-smoke-v21'
+$tmp = Join-Path $env:TEMP 'ziconstudio-smoke-v22'
 if (Test-Path -LiteralPath $tmp) { Remove-Item -Recurse -Force -LiteralPath $tmp }
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 $fail = 0
@@ -42,14 +42,14 @@ if (-not (Test-Path $cli)) { Write-Host "missing $cli"; exit 2 }
 if (-not (Test-Path $mcp)) { Write-Host "missing $mcp"; exit 2 }
 
 $j = (Invoke-Cli 'selfcheck --json') | ConvertFrom-Json
-Assert-True ($j.ok -eq $true -and $j.status -eq 'PASS' -and @($j.checks).Count -eq 5) 'cli selfcheck PASS (5 checks)'
+Assert-True ($j.ok -eq $true -and $j.status -eq 'PASS' -and @($j.checks).Count -eq 7) 'cli selfcheck PASS (7 checks)'
 
 $j = (Invoke-Cli 'capabilities --json') | ConvertFrom-Json
-Assert-True ($j.ok -eq $true -and $j.name -eq 'Z-IconStudio' -and $j.version -eq '2.1.0') 'cli capabilities v2.1.0'
-Assert-True (@($j.cliCommands).Count -eq 19 -and @($j.mcpTools).Count -eq 19) 'cli capabilities 19 commands / 19 mcp tools'
+Assert-True ($j.ok -eq $true -and $j.name -eq 'Z-IconStudio' -and $j.version -eq '2.2.0') 'cli capabilities v2.2.0'
+Assert-True (@($j.cliCommands).Count -eq 22 -and @($j.mcpTools).Count -eq 22) 'cli capabilities 22 commands / 22 mcp tools'
 
 $j = (Invoke-Cli 'integrations --json') | ConvertFrom-Json
-Assert-True ($j.ok -eq $true -and $j.version -eq '2.1.0' -and ($null -ne $j.integrations.paintfe) -and ($null -ne $j.integrations.shotcut) -and ($null -ne $j.integrations.mediastudio)) 'cli integrations status contract'
+Assert-True ($j.ok -eq $true -and $j.version -eq '2.2.0' -and ($null -ne $j.integrations.paintfe) -and ($null -ne $j.integrations.shotcut) -and ($null -ne $j.integrations.mediastudio) -and ($null -ne $j.integrations.sdstudio)) 'cli integrations status contract (incl. sdstudio)'
 
 $j = (Invoke-Cli 'list --category=导航 --format=SVG --json') | ConvertFrom-Json
 Assert-True ($j.count -eq 3 -and $j.total -eq 3) 'cli list 导航 SVG = 3'
@@ -158,11 +158,96 @@ Remove-Item Env:\ZICONSTUDIO_FAKE_MEDIA_LOG -ErrorAction SilentlyContinue
 $j = (Invoke-Cli ('shotcut-edit "' + $png + '" --json')) | ConvertFrom-Json
 Assert-True ($j.ok -eq $false -and $j.error -eq 'not_video') 'shotcut-edit rejects image before launching editor'
 
+# --- zSD Studio (SD.Cpp Studio) HTTP client + prompt + chroma-key checks ---
+$fixture = Join-Path $repo 'tests\fixtures\raw_black_icon.png'
+$fakeScript = Join-Path $repo 'tests\fake_zsd_server.py'
+$pyCmd = Get-Command python -ErrorAction SilentlyContinue
+Assert-True ($null -ne $pyCmd -and (Test-Path -LiteralPath $fixture) -and (Test-Path -LiteralPath $fakeScript)) 'SD fake test prerequisites (python + fixture)'
+
+$jobRecord = Join-Path $tmp 'fake_job_body.json'
+$fakeProc = $null
+$fakeProc2 = $null
+$fakeProc3 = $null
+if ($null -ne $pyCmd) {
+  $fakeProc = Start-Process -FilePath $pyCmd.Source -ArgumentList ('"' + $fakeScript + '" --port 18799 --record "' + $jobRecord + '"') -WindowStyle Hidden -PassThru
+  $fakeProc2 = Start-Process -FilePath $pyCmd.Source -ArgumentList ('"' + $fakeScript + '" --port 18797 --token smoke-secret') -WindowStyle Hidden -PassThru
+  $fakeProc3 = Start-Process -FilePath $pyCmd.Source -ArgumentList ('"' + $fakeScript + '" --port 18796 --fail-job') -WindowStyle Hidden -PassThru
+  Start-Sleep -Milliseconds 1000
+}
+try {
+  $apiBase = 'http://127.0.0.1:18799'
+  $apiAuth = 'http://127.0.0.1:18797'
+  $apiFail = 'http://127.0.0.1:18796'
+  $apiDown = 'http://127.0.0.1:18798'
+
+  $j = (Invoke-Cli ('sd-status --api-url=' + $apiBase + ' --timeout-ms=1500 --json')) | ConvertFrom-Json
+  Assert-True ($j.ok -eq $true -and $j.reachable -eq $true -and $j.health.service -eq 'zSDStudio' -and $j.exeExists -eq $true -and @($j.models).Count -ge 6 -and @($j.styles).Count -eq 4) 'sd-status probes fake zSD Studio API + exe resolution + presets'
+
+  $sdOutDir = Join-Path $tmp 'sd-out'
+  $j = (Invoke-Cli ('sd-generate-icon "cute robot head" --style=glass --model=sd-turbo --width=512 --height=512 --steps=4 --cfg=1.0 --seed=4242 --api-url=' + $apiBase + ' --no-autostart --outdir="' + $sdOutDir + '" --name=robot_icon --icon-size=256 --keep-raw --json')) | ConvertFrom-Json
+  $sdOutPath = if ($j.output) { $j.output.path } else { '' }
+  $sdRawPath = if ($j.rawPath) { $j.rawPath } else { '' }
+  Assert-True ($j.ok -eq $true -and $j.action -eq 'generate_icon' -and $j.transparent -eq $true -and $j.output.width -eq 256 -and $j.output.height -eq 256 -and (Test-Path -LiteralPath $sdOutPath) -and (Test-Path -LiteralPath $sdRawPath)) 'sd-generate-icon returns 256 transparent PNG + keeps raw master'
+  Assert-True ($j.key.removedPixels -gt 40000 -and $j.key.semiTransparentPixels -gt 0 -and $j.key.color -eq '#000000' -and $j.job.model -eq 'sd-turbo' -and $j.job.seed -eq 4242) 'sd-generate-icon chroma-key stats + job metadata'
+  Assert-True ($j.prompt -like '*pure solid black background (#000000)*' -and $j.prompt -like '*no text*' -and $j.prompt -like '*single centered icon*' -and $j.negativePrompt -like '*watermark*') 'icon prompt/negative template forces black bg, centered single icon, no text'
+  $jobBody = (Get-Content -LiteralPath $jobRecord -Raw -Encoding UTF8) | ConvertFrom-Json
+  Assert-True ($jobBody.model -eq 'sd-turbo' -and $jobBody.width -eq 512 -and $jobBody.height -eq 512 -and $jobBody.steps -eq 4 -and $jobBody.cfg_scale -eq 1 -and $jobBody.seed -eq 4242 -and $jobBody.count -eq 1 -and $jobBody.prompt -like '*pure solid black background*') 'zSD /v1/jobs request body contract'
+  Add-Type -AssemblyName System.Drawing
+  $bmp = New-Object System.Drawing.Bitmap $sdOutPath
+  $cornerA = $bmp.GetPixel(0, 0).A
+  $centerA = $bmp.GetPixel(128, 128).A
+  $bmp.Dispose()
+  Assert-True ($cornerA -eq 0 -and $centerA -eq 255) 'generated icon PNG has transparent background and opaque subject pixels'
+
+  $j = (Invoke-Cli ('sd-generate-icon "shield" --api-url=' + $apiBase + ' --no-autostart --outdir="' + $sdOutDir + '" --name=opaque_icon --no-key --json')) | ConvertFrom-Json
+  Assert-True ($j.ok -eq $true -and $j.transparent -eq $false -and $null -eq $j.key -and (Test-Path -LiteralPath $j.output.path)) 'sd-generate-icon --no-key keeps black-background master'
+
+  $j = (Invoke-Cli ('sd-generate-icon "robot" --api-url=' + $apiAuth + ' --no-autostart --outdir="' + $sdOutDir + '" --name=auth_fail --json')) | ConvertFrom-Json
+  Assert-True ($j.ok -eq $false -and $j.errorCode -eq 502 -and ($j.error -eq 'sd_job_rejected' -or $j.error -eq 'sd_request_failed') -and $j.httpStatus -eq 401) 'sd-generate-icon without token is rejected with HTTP 401'
+  $j = (Invoke-Cli ('sd-generate-icon "robot" --api-url=' + $apiAuth + ' --api-token=smoke-secret --no-autostart --outdir="' + $sdOutDir + '" --name=auth_ok --json')) | ConvertFrom-Json
+  Assert-True ($j.ok -eq $true -and (Test-Path -LiteralPath $j.output.path)) 'sd-generate-icon with --api-token succeeds'
+
+  $j = (Invoke-Cli ('sd-generate-icon "robot" --api-url=' + $apiFail + ' --no-autostart --outdir="' + $sdOutDir + '" --name=fail_job --json')) | ConvertFrom-Json
+  Assert-True ($j.ok -eq $false -and $j.error -eq 'sd_job_failed' -and $j.jobStatus -eq 'failed' -and $j.message -like '*fake model failure*') 'sd-generate-icon surfaces failed diffusion job'
+
+  $j = (Invoke-Cli ('sd-generate-icon "robot" --api-url=' + $apiDown + ' --no-autostart --outdir="' + $sdOutDir + '" --name=down --json')) | ConvertFrom-Json
+  Assert-True ($j.ok -eq $false -and $j.error -eq 'sd_service_unavailable' -and $j.errorCode -eq 503) 'sd-generate-icon reports unavailable API when auto-start disabled'
+
+  $keyOut = Join-Path $tmp 'chroma_global.png'
+  $j = (Invoke-Cli ('chroma-key "' + $fixture + '" "' + $keyOut + '" --color=#000000 --tolerance=16 --softness=48 --mode=global --json')) | ConvertFrom-Json
+  Assert-True ($j.ok -eq $true -and $j.width -eq 256 -and $j.hasAlpha -eq $true -and $j.removedPixels -gt 40000 -and $j.semiTransparentPixels -gt 0 -and (Test-Path -LiteralPath $keyOut)) 'chroma-key global black -> transparent PNG'
+  $bmp = New-Object System.Drawing.Bitmap $keyOut
+  $cornerA = $bmp.GetPixel(0, 0).A
+  $centerA = $bmp.GetPixel(128, 128).A
+  $bmp.Dispose()
+  Assert-True ($cornerA -eq 0 -and $centerA -eq 255) 'chroma-key PNG pixel alpha: corner 0, center 255'
+
+  $keyEdge = Join-Path $tmp 'chroma_edge.png'
+  $j = (Invoke-Cli ('chroma-key "' + $fixture + '" "' + $keyEdge + '" --mode=edge --no-decontaminate --json')) | ConvertFrom-Json
+  Assert-True ($j.ok -eq $true -and $j.mode -eq 'edge' -and $j.decontaminate -eq $false -and (Test-Path -LiteralPath $keyEdge)) 'chroma-key edge mode + --no-decontaminate'
+
+  $j = (Invoke-Cli ('chroma-key "' + $fixture + '" "' + (Join-Path $tmp 'bad.jpg') + '" --json')) | ConvertFrom-Json
+  Assert-True ($j.ok -eq $false -and $j.error -eq 'png_output_required') 'chroma-key rejects non-PNG output'
+  $j = (Invoke-Cli ('chroma-key "' + (Join-Path $tmp 'missing.png') + '" --json')) | ConvertFrom-Json
+  Assert-True ($j.ok -eq $false -and $j.error -eq 'source_not_found') 'chroma-key rejects missing source'
+} finally {
+  foreach ($proc in @($fakeProc, $fakeProc2, $fakeProc3)) {
+    if ($null -ne $proc) { try { if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } } catch {} }
+  }
+}
+$mcpProc = $null
+if ($null -ne $pyCmd) {
+  $mcpProc = Start-Process -FilePath $pyCmd.Source -ArgumentList ('"' + $fakeScript + '" --port 18795') -WindowStyle Hidden -PassThru
+  Start-Sleep -Milliseconds 900
+}
 $escIcons = ($samples -replace '\\','\\')
 $escPng = ($png -replace '\\','\\')
 $escVideos = ($videos -replace '\\','\\')
+$escFixture = ($fixture -replace '\\','\\')
+$escMcpChroma = ((Join-Path $tmp 'mcp_chroma.png') -replace '\\','\\')
+$escMcpOutDir = ((Join-Path $tmp 'mcp-sd') -replace '\\','\\')
 $lines = @(
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"smoke","version":"2.1.0"}}}',
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"smoke","version":"2.2.0"}}}',
   '{"jsonrpc":"2.0","method":"notifications/initialized"}',
   '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}',
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"iconstudio_selfcheck","arguments":{}}}',
@@ -170,7 +255,10 @@ $lines = @(
   ('{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"iconstudio_scan_library","arguments":{"folder":"' + $escIcons + '"}}}'),
   ('{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"iconstudio_image_info","arguments":{"path":"' + $escPng + '"}}}'),
   '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"iconstudio_integration_status","arguments":{}}}',
-  ('{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"iconstudio_scan_library","arguments":{"folder":"' + $escVideos + '"}}}')
+  ('{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"iconstudio_scan_library","arguments":{"folder":"' + $escVideos + '"}}}'),
+  '{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"iconstudio_sd_status","arguments":{"api_url":"http://127.0.0.1:18795","timeout_ms":1500}}}',
+  ('{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"iconstudio_chroma_key","arguments":{"src":"' + $escFixture + '","dst":"' + $escMcpChroma + '","mode":"global","color":"#000000","tolerance":16,"softness":48,"decontaminate":true}}}'),
+  ('{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"iconstudio_generate_icon","arguments":{"prompt":"cute robot head","style":"flat","model":"sd-turbo","api_url":"http://127.0.0.1:18795","auto_start":false,"outdir":"' + $escMcpOutDir + '","name":"mcp_icon","icon_size":128,"keep_raw":true,"tolerance":16,"softness":48}}}')
 )
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = $mcp
@@ -187,6 +275,7 @@ $mcpOut = $p.StandardOutput.ReadToEnd()
 $mcpErr = $p.StandardError.ReadToEnd()
 $p.WaitForExit()
 if ($mcpErr) { Write-Host $mcpErr }
+if ($null -ne $mcpProc) { try { if (-not $mcpProc.HasExited) { Stop-Process -Id $mcpProc.Id -Force -ErrorAction SilentlyContinue } } catch {} }
 $resp = @{}
 foreach ($line in ($mcpOut -split "`n")) {
   if ($line.Trim() -eq '') { continue }
@@ -194,9 +283,9 @@ foreach ($line in ($mcpOut -split "`n")) {
   if ($null -ne $o.id) { $resp[[string]$o.id] = $o }
 }
 Assert-True ($p.ExitCode -eq 0 -and $resp.ContainsKey('1') -and $resp['1'].result.serverInfo.name -eq 'ziconstudio-mcp') 'mcp initialize'
-Assert-True ($resp.ContainsKey('2') -and @($resp['2'].result.tools).Count -eq 19) 'mcp tools/list = 19'
+Assert-True ($resp.ContainsKey('2') -and @($resp['2'].result.tools).Count -eq 22) 'mcp tools/list = 22'
 $j3 = $resp['3'].result.content[0].text | ConvertFrom-Json
-Assert-True ($j3.ok -eq $true -and $j3.status -eq 'PASS') 'mcp iconstudio_selfcheck PASS'
+Assert-True ($j3.ok -eq $true -and $j3.status -eq 'PASS' -and @($j3.checks).Count -eq 7) 'mcp iconstudio_selfcheck PASS (7 checks)'
 $j4 = $resp['4'].result.content[0].text | ConvertFrom-Json
 Assert-True ($j4.count -eq 2) 'mcp iconstudio_search_assets arrow = 2'
 $j5 = $resp['5'].result.content[0].text | ConvertFrom-Json
@@ -204,9 +293,15 @@ Assert-True ($j5.ok -eq $true -and $j5.count -eq 31) 'mcp iconstudio_scan_librar
 $j6 = $resp['6'].result.content[0].text | ConvertFrom-Json
 Assert-True ($j6.ok -eq $true -and $j6.info.width -eq 256) 'mcp iconstudio_image_info PNG 256'
 $j7 = $resp['7'].result.content[0].text | ConvertFrom-Json
-Assert-True ($j7.ok -eq $true -and $j7.version -eq '2.1.0' -and ($null -ne $j7.integrations.paintfe)) 'mcp iconstudio_integration_status'
+Assert-True ($j7.ok -eq $true -and $j7.version -eq '2.2.0' -and ($null -ne $j7.integrations.paintfe) -and ($null -ne $j7.integrations.sdstudio)) 'mcp iconstudio_integration_status (incl. sdstudio)'
 $j8 = $resp['8'].result.content[0].text | ConvertFrom-Json
 Assert-True ($j8.ok -eq $true -and $j8.count -eq 2 -and $j8.assets[0].kind -eq 'video') 'mcp iconstudio_scan_library videos = 2'
+$j9 = $resp['9'].result.content[0].text | ConvertFrom-Json
+Assert-True ($j9.ok -eq $true -and $j9.reachable -eq $true -and $j9.health.service -eq 'zSDStudio') 'mcp iconstudio_sd_status'
+$j10 = $resp['10'].result.content[0].text | ConvertFrom-Json
+Assert-True ($j10.ok -eq $true -and $j10.hasAlpha -eq $true -and $j10.removedPixels -gt 40000 -and (Test-Path -LiteralPath $j10.output)) 'mcp iconstudio_chroma_key'
+$j11 = $resp['11'].result.content[0].text | ConvertFrom-Json
+Assert-True ($j11.ok -eq $true -and $j11.transparent -eq $true -and $j11.output.width -eq 128 -and $j11.output.height -eq 128 -and (Test-Path -LiteralPath $j11.output.path) -and (Test-Path -LiteralPath $j11.rawPath)) 'mcp iconstudio_generate_icon (prompt -> PNG -> transparent + raw)'
 
 if ($fail -gt 0) { Write-Host ("SMOKE FAILED: " + $fail); exit 1 }
 Write-Host 'ALL SMOKE TESTS PASS'

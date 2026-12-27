@@ -1,5 +1,6 @@
 # Build outputs and local scratch
 /bin/
+/output/
 /Temp/
 **/Temp/
 *.log
