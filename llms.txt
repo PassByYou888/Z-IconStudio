@@ -1,12 +1,14 @@
-# Z-IconStudio 2.1.0
-> Z-series icon, image and video workbench (Lazarus/LCL + FPC) with CLI, MCP and Z tool-family integration.
-- Desktop: bin/ziconstudio.exe --path=<folder> | --file=<file> | --theme=dark | --scenario=0..11 (10/11 video workbench)
-- CLI: bin/ziconstudio-cli.exe <capabilities|list|search|scan|inspect|export|selfcheck|integrations|info|convert|resize|crop|compile-ico|extract-ico|batch|icon-set|paintfe-edit|shotcut-edit|play-video> [--json]
-- MCP: bin/ziconstudio-mcp.exe (stdio JSON-RPC 2.0, 19 iconstudio_* tools incl. integration_status/paintfe_edit/shotcut_edit/play_video)
+# Z-IconStudio 2.2.0
+> Z-series icon editor and icon / image / video workbench (Lazarus/LCL + FPC) with CLI, MCP, zSD Studio AI icon generation and Z tool-family integration.
+- Desktop: bin/ziconstudio.exe --path=<folder> | --file=<file> | --theme=dark | --scenario=0..13 (12/13 AI icon dialog light/dark)
+- CLI: bin/ziconstudio-cli.exe <capabilities|list|search|scan|inspect|export|selfcheck|integrations|info|convert|resize|crop|compile-ico|extract-ico|batch|icon-set|paintfe-edit|shotcut-edit|play-video|sd-status|sd-generate-icon|chroma-key> [--json]
+- MCP: bin/ziconstudio-mcp.exe (stdio JSON-RPC 2.0, 22 iconstudio_* tools incl. sd_status/generate_icon/chroma_key, integration_status/paintfe_edit/shotcut_edit/play_video)
 - Bridge: bin/ziconstudio-shotcut-bridge.exe (Z-Shotcut-LF via LingoFuse; needs LingoFuse64.dll, z_ipc_64.dll, mimalloc64.dll, mimalloc-redirect.dll in bin/)
 - Read: ICO PNG JPG JPEG BMP GIF TGA TIFF (SVG metadata); videos catalogued: MP4 M4V MKV MOV AVI WEBM WMV. Write: ICO PNG JPG BMP TGA TIFF.
 - ICO compile: sizes 16,24,32,48,64,128,256; fit/stretch/crop; <=128 BMP DIB 32bpp, 256 PNG layer.
+- AI icon generation (v2.2): zSD Studio / SD.Cpp Studio (zSDStudio.exe, stable-diffusion.cpp) HTTP API; prompt forces single centered icon on pure solid black #000000 (no text/shadow/glow/border); default model z-image-turbo, 512x512, 8 steps, CFG 1.0; auto chroma-key black to transparent (default edge-connected mode preserves dark interior, tolerance 16, softness 48, decontamination on); optional square icon size (256/128/64); auto-launches zSDStudio.exe --api-only when API unreachable; no Doubao image model used.
+- Chroma key: chroma-key src dst [--color=#000000 --tolerance=16 --softness=48 --mode=edge|global --no-decontaminate]; outputs transparent PNG without overwriting source.
 - Integrations: PaintFE-LF retouch (auto <stem>_paintfe_<ts>.png), Z-Shotcut-LF edit (auto <stem>_shotcut_<ts>.mp4/.mlt), Z-MediaStudio playback (--play=<abs path>).
-- Env overrides: ZICONSTUDIO_PAINTFE_EXE / ZSNAP_PAINTFE_EXE, ZICONSTUDIO_SHOTCUT_EXE / ZSNAP_SHOTCUT_EXE, ZICONSTUDIO_MEDIASTUDIO_EXE / Z_MEDIASTUDIO_EXE, ZICONSTUDIO_SHOTCUT_BRIDGE_EXE, ZICONSTUDIO_LINGOFUSE_DIR
-- Samples: examples/sample-icons (31 files), examples/sample-videos (2 MP4); docs: docs/PRODUCT.md, DESIGN.md, UI_DESIGN.md, CLI.md, MCP_API.md, verification.md
+- Env overrides: ZICONSTUDIO_PAINTFE_EXE / ZSNAP_PAINTFE_EXE, ZICONSTUDIO_SHOTCUT_EXE / ZSNAP_SHOTCUT_EXE, ZICONSTUDIO_MEDIASTUDIO_EXE / Z_MEDIASTUDIO_EXE, ZICONSTUDIO_SHOTCUT_BRIDGE_EXE, ZICONSTUDIO_LINGOFUSE_DIR; zSD: ZICONSTUDIO_SDSTUDIO_EXE / ZSDSTUDIO_EXE / ZSTUDIO_SD_EXE, ZICONSTUDIO_SD_API_URL / ZSDCPP_API_URL / Z_SD_API_URL, ZICONSTUDIO_SD_API_TOKEN / ZSDCPP_API_TOKEN, ZICONSTUDIO_SD_BACKEND, ZICONSTUDIO_SD_MODELS_DIR / ZSDCPP_MODELS_DIR / ZSD_MODELS_DIR
+- Samples: examples/sample-icons (31 files), examples/sample-videos (2 MP4); test fixtures tests/fake_zsd_server.py + tests/fixtures/raw_black_icon.png; docs: docs/PRODUCT.md, DESIGN.md, UI_DESIGN.md, CLI.md, MCP_API.md, verification.md
 - License: GPL-3.0-or-later

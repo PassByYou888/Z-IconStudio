@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.2.0 (2026-12-28)
+
+- 定位校正：明确 Z-IconStudio 是「图标编辑器 / 图标·图像·视频工作台」，ICO 编译器是其图标资产产出能力之一。
+- 新增 `Z.IconStudio.SDStudio.pas`（纯 FCL + fphttpclient + fpjson）：接入 Z 系本地生图工具 **zSD Studio / SD.Cpp Studio**（`zSDStudio.exe`，stable-diffusion.cpp）。
+  - HTTP 异步任务：`GET /health`、`POST /v1/jobs`、轮询 `GET /v1/jobs/{id}`、下载 `/v1/jobs/{id}/images/0`；支持 API token（Bearer / X-API-Key）、超时与结构化错误码（`sd_service_unavailable`、`sd_timeout`、`sd_unauthorized` 等）。
+  - 未检测到服务时可自动拉起 `zSDStudio.exe --api-only --api-host=... --api-port=... --backend=... [--models=...]`；Windows 使用 `CreateProcessW`（`bInheritHandles=False`、`CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW`）脱离启动，避免子进程继承调用方 stdout 管道导致 CLI 挂住。模型根目录自动探测 `\SD_Models`、`\zSDCPP-LF\deploy\models`、`\zSDCPPStudio_Demo\Binary\models`，也支持 `ZICONSTUDIO_SD_MODELS_DIR` / `ZSDCPP_MODELS_DIR` / `ZSD_MODELS_DIR`。
+  - 图标提示词模板：强制单体居中、纯黑背景 `#000000`、高对比剪影、无文字/无阴影/无外发光/无渐变背景/无边框；负向词禁止白底、灰底、网格、多图标、光晕、投影等。
+  - 色键转透明 `ChromaKeyImage`：支持 `global`（全局）与 `edge`（仅边缘连通，保护内部暗色）两种模式，默认 `edge`；支持容差、柔边还原、黑边颜色去污与统计输出。默认 `z-image-turbo`（实测纯黑底最稳）；turbo/schnell 默认 4 步、flux 默认 20 步、其余 8 步；默认 CFG 1.0。
+- GUI 新增模态对话框 `Z.IconStudio.AiIconDialog.pas/.lfm`（860×640，正文 ≥12pt）：主题/风格/模型/尺寸/步数/CFG/种子/自动转透明/容差/柔边/色键模式/成品尺寸/去黑边/保留黑底母版；后台线程 `TGenThread` 生图，`Synchronize` 回主线程，完成后自动回到工作台并选中新图标。
+- 主界面操作区扩为两列 6 行 12 按钮：新增「✨ AI 生成图标」「◧ 黑底转透明」；新增 `--scenario=12/13` AI 对话框浅/深色场景。
+- CLI 扩展到 22 命令：新增 `sd-status`、`sd-generate-icon`、`chroma-key`；MCP 扩展到 22 工具：新增 `iconstudio_sd_status`、`iconstudio_generate_icon`、`iconstudio_chroma_key`。
+- `integrations` 新增 `sdstudio` 探活块；`selfcheck` 更新为 7 个检查项；`capabilities` 输出 22 命令 / 22 工具与 zSD Studio 环境变量。
+- 新增测试夹具：`tests/fake_zsd_server.py`（支持 token、录制请求体、模拟 job/image 失败）与 `tests/fixtures/raw_black_icon.png`；冒烟测试扩为 **57 项全部 PASS**。
+- 真实 GPU 验证（GPU / CUDA）：`z-image-turbo` 512×512 8 步约 10.9–20.7 秒生成纯黑底彩色机器人图标，`edge` 模式背景 corner alpha=0 且深色面部保留；首次加载模型约 60–76 秒。真实 GUI 自动化从对话框生成 256×256 透明图标并落盘。
+- 重拍/新增 14 张 P0 单窗口截图；发布包升级为 `Z-IconStudio-2.2.0-win64.zip`。
+
 ## v2.1.0 (2026-12-28)
 
 - 工作台升级为「图标·图像·视频工作台」：目录扫描扩展为 16 类扩展名（新增 MP4/M4V/MKV/MOV/AVI/WEBM/WMV 视频资源），视频以 `kind:"video"` 登记并显示 ▶ 占位缩略图。
