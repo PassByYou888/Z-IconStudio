@@ -95,3 +95,6 @@
 - `18_classify_ai_dark.png`：深色主界面同场景。
 - `19_classify_wide_dark.png`：1600×900 宽屏深色分类布局。
 - `20_classify_min_dark.png`：最小窗口约束（1216×819）深色分类布局。
+- `21_classify_banner_llm_light.png`：2026-12-29 浅色主界面灰区横幅样本经本地 LLM 精分结果（渐变背景 · 横幅/宽图 / 照片/渐变横幅 · 98% · AI 精分）。
+- `22_gpu_backend_status.png`：本地 Z-AgentHub GPU 后端运行状态实时接口快照面板（总开关 / 视觉理解 / SD.cpp 图像生成均就绪）。
+- `zicon-llm-classify-demo.gif`：5 帧实机演示 GIF（初始载入 → 智能分类灰区 1 个 → AI 精分五角星 98% → 搜索灰区横幅 → 横幅精分渐变背景 98%）。

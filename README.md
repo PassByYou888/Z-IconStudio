@@ -22,7 +22,7 @@
   - **Z-Shotcut-LF 剪辑**：经独立 LingoFuse 桥接程序剪辑视频，导出 `<stem>_shotcut_<时间戳>.mp4/.mlt`，原视频保留。
   - **Z-MediaStudio 播放**：双击视频或点播放，以 `--play=<绝对路径>` 启动 Z-MediaStudio（需 3.1.x 带 `--play` 的版本）。
 - **给 Agent 与脚本用**：CLI 23 个命令全部输出 UTF-8 JSON；MCP stdio 提供 23 个工具，全部能力共享同一服务层。
-- **工具流交付**：包含 LCL 工作台、CLI、MCP、Shotcut 桥接、31 个样例图标/图像、2 个样例视频、20 张实机截图、分类核心库、假 zSD 服务测试夹具、发布包与 Z-UpdateCenter 更新索引。
+- **工具流交付**：包含 LCL 工作台、CLI、MCP、Shotcut 桥接、31 个样例图标/图像、2 个样例视频、22 张实机截图与 1 段分类演示 GIF、分类核心库、假 zSD 服务测试夹具、发布包与 Z-UpdateCenter 更新索引。
 
 ## 桌面工作台
 
@@ -47,6 +47,9 @@
 - 格式转换对话框：![格式转换](assets/screenshots/15_format_convert_light.png)
 - 智能分类 + AI 精分（浅色）：![分类浅色](assets/screenshots/17_classify_ai_light.png)
 - 智能分类 + AI 精分（深色）：![分类深色](assets/screenshots/18_classify_ai_dark.png)
+- 本地 LLM 分类实机演示（智能分类 → AI 精分，5 帧 GIF）：![LLM 分类演示](assets/screenshots/zicon-llm-classify-demo.gif)
+- 灰区横幅样本地 LLM 精分结果：![LLM 精分结果](assets/screenshots/21_classify_banner_llm_light.png)
+- Z-AgentHub GPU 后端运行状态快照：![GPU 后端状态](assets/screenshots/22_gpu_backend_status.png)
 
 
 ## 命令行快速开始

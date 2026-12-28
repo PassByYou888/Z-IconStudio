@@ -10,7 +10,7 @@
   - GUI 主窗体新增「▦ 智能分类」与「✨ AI 精分」按钮：`BtnClassifyClick` 批量算法分类并写缓存，`BtnAiClassifyClick` 对当前选中位图调用本地 LLM 精分（20 秒超时，失败保留算法结果并状态栏提示）；资源卡片第三行显示角色/风格/置信度与 AI 标记；检查器摘要显示分类信息。
 - 跨平台双编译器：分类核心库在 Windows FPC 3.2.2、Windows Delphi 37.0、Linux FPC 3.2.2 x86_64 上均真实编译通过，探针实测输出分类结果；未新增任何 CoreLibrary/ALGLIB 依赖。
 - 实机验收：AI 精分成功、AgentHub 不可达失败兜底、浅/深主题、1600×900 宽屏、最小窗口布局均通过；新增截图 `17_classify_ai_light.png`、`18_classify_ai_dark.png`、`19_classify_wide_dark.png`、`20_classify_min_dark.png`，共 20 张单窗口截图。
-- 本地 LLM 分类全量复测（2026-12-29）：使用本地 Z-AgentHub 的 `qwen3-vl-4b-instruct` 视觉模型，对 31 个样例位图执行 `classify --deep --mode=all`，31/31 精分成功、失败 0、总耗时约 30.7 秒（单图精分约 1.21 秒）；默认灰区模式 `--deep --mode=gray` 仅 1 个灰区样本触发 LLM，31 项总耗时约 1.6 秒；GUI 实机点击「智能分类」显示已分类 31、灰区 1、失败 0，「AI 精分」对选中五角星样本与灰区横幅样本分别返回 98% 置信度。详见 [docs/verification.md](docs/verification.md)。
+- 本地 LLM 分类全量复测（2026-12-29）：使用本地 Z-AgentHub 的 `qwen3-vl-4b-instruct` 视觉模型，对 31 个样例位图执行 `classify --deep --mode=all`，31/31 精分成功、失败 0、总耗时约 30.7 秒（单图精分约 1.21 秒）；默认灰区模式 `--deep --mode=gray` 仅 1 个灰区样本触发 LLM，31 项总耗时约 1.6 秒；GUI 实机点击「智能分类」显示已分类 31、灰区 1、失败 0，「AI 精分」对选中五角星样本与灰区横幅样本分别返回 98% 置信度。新增实机截图 `21_classify_banner_llm_light.png`、`22_gpu_backend_status.png` 与 5 帧演示 GIF `zicon-llm-classify-demo.gif`。详见 [docs/verification.md](docs/verification.md)。
 - 冒烟测试扩为 **64 项全部 PASS**（新增 CLI 目录/单图 classify 与 MCP `iconstudio_classify` 3 项，并更新版本/计数断言）；版本号升级为 v2.3.0。
 
 ## v2.2.3 (2026-12-28)

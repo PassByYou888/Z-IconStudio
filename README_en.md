@@ -22,7 +22,7 @@
   - **Z-Shotcut-LF editing** via the standalone LingoFuse bridge; exports `<stem>_shotcut_<timestamp>.mp4/.mlt` without overwriting the source video.
   - **Z-MediaStudio playback** via `--play=<absolute path>` (requires a 3.1.x build with `--play`).
 - **Agent-ready**: 23 CLI commands (UTF-8 JSON) and 23 MCP stdio tools sharing the same service layer.
-- **Product delivery**: LCL workbench, CLI, MCP, Shotcut bridge, 31 sample icons/images, 2 sample videos, 20 real single-window screenshots, portable classification core, fake zSD server test fixture, portable package and Z-UpdateCenter registration.
+- **Product delivery**: LCL workbench, CLI, MCP, Shotcut bridge, 31 sample icons/images, 2 sample videos, 22 real single-window screenshots plus 1 classification demo GIF, portable classification core, fake zSD server test fixture, portable package and Z-UpdateCenter registration.
 
 ## Launch options
 
@@ -57,5 +57,13 @@ pmmake pmmake.pms --build
 ```
 
 Smoke tests start `tests/fake_zsd_server.py` with `tests/fixtures/raw_black_icon.png` to verify prompt templates, black-to-transparent chroma key, auth failures, job failures and MCP tools without requiring a GPU.
+
+## Screenshots
+
+![Local LLM classification demo](assets/screenshots/zicon-llm-classify-demo.gif)
+
+![Local LLM refinement result](assets/screenshots/21_classify_banner_llm_light.png)
+
+![Z-AgentHub GPU backend status](assets/screenshots/22_gpu_backend_status.png)
 
 Docs: [PRODUCT](docs/PRODUCT.md), [DESIGN](docs/DESIGN.md), [UI_DESIGN](docs/UI_DESIGN.md), [CLI](docs/CLI.md), [MCP_API](docs/MCP_API.md), [verification](docs/verification.md). License: GPL-3.0-or-later.
