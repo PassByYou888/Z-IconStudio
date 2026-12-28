@@ -28,4 +28,8 @@ Get-Process ziconstudio -ErrorAction SilentlyContinue | Stop-Process -Force
 Get-Process ziconstudio -ErrorAction SilentlyContinue | Stop-Process -Force
 & $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=13 --theme=dark" -OutFile (Join-Path $shots '12_ai_dialog_dark.png') -WindowClassLike 'Window' -WindowTitleLike 'AI 生成图标' -WaitMs 2500
 Get-Process ziconstudio -ErrorAction SilentlyContinue | Stop-Process -Force
+& $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=14 --theme=light" -OutFile (Join-Path $shots '15_format_convert_light.png') -WindowClassLike 'Window' -WindowTitleLike '格式转换' -WaitMs 2400
+Get-Process ziconstudio -ErrorAction SilentlyContinue | Stop-Process -Force
+& $cap -Exe $exe -Arguments "--path=`"$sample`" --scenario=15 --theme=dark" -OutFile (Join-Path $shots '16_format_convert_dark.png') -WindowClassLike 'Window' -WindowTitleLike '格式转换' -WaitMs 2400
+Get-Process ziconstudio -ErrorAction SilentlyContinue | Stop-Process -Force
 Get-ChildItem -LiteralPath $shots -Filter '*.png' | Select-Object Name, Length | Format-Table -AutoSize

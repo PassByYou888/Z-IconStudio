@@ -1,8 +1,8 @@
-# Build the portable release package for Z-IconStudio.
-# Output: release/dist/Z-IconStudio-2.2.1-win64.zip (+ SHA-256 and byte size)
+﻿# Build the portable release package for Z-IconStudio.
+# Output: release/dist/Z-IconStudio-2.2.2-win64.zip (+ SHA-256 and byte size)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$version = '2.2.1'
+$version = '2.2.2'
 $stage = Join-Path $env:TEMP ('Z-IconStudio-stage\Z-IconStudio-' + $version + '-win64')
 $dist = Join-Path $repo 'release\dist'
 $zip = Join-Path $dist ('Z-IconStudio-' + $version + '-win64.zip')
@@ -60,6 +60,8 @@ foreach ($rel in @(
   'assets\screenshots\12_ai_dialog_dark.png',
   'assets\screenshots\13_ai_success_light.png',
   'assets\screenshots\14_ai_generated_main.png',
+  'assets\screenshots\15_format_convert_light.png',
+  'assets\screenshots\16_format_convert_dark.png',
   'tests\fake_zsd_server.py',
   'tests\fixtures\raw_black_icon.png',
   'docs\CLI.md',
@@ -68,7 +70,7 @@ foreach ($rel in @(
   if (-not (Test-Path -LiteralPath (Join-Path $stage $rel))) { throw "Staged file missing: $rel" }
 }
 $shotCount = @(Get-ChildItem -LiteralPath (Join-Path $stage 'assets\screenshots') -Filter '*.png').Count
-if ($shotCount -ne 14) { throw ("Expected 14 screenshots, found " + $shotCount) }
+if ($shotCount -ne 16) { throw ("Expected 16 screenshots, found " + $shotCount) }
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
 $item = Get-Item -LiteralPath $zip
