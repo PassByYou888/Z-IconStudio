@@ -1,4 +1,4 @@
-﻿unit Z.IconStudio.Form;
+unit Z.IconStudio.Form;
 
 {$mode objfpc}{$H+}
 {$CODEPAGE UTF8}
@@ -88,6 +88,7 @@ type
     StatusBar1: TStatusBar;
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
+    procedure FormResize(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure EditSearchChange(Sender: TObject);
     procedure ComboFormatChange(Sender: TObject);
@@ -145,6 +146,8 @@ type
     FTimerAuto: TTimer;
     FTruncated: Boolean;
     procedure ApplyGridMetrics;
+    procedure LayoutResponsive;
+    procedure UpdateGridLayout;
     function ThBg: TColor;
     function ThPanel: TColor;
     function ThCard: TColor;
@@ -192,6 +195,52 @@ begin
   G1 := (G1 * (100 - Pct) + G2 * Pct) div 100;
   B1 := (B1 * (100 - Pct) + B2 * Pct) div 100;
   Result := TColor(R1 or (G1 shl 8) or (B1 shl 16));
+end;
+
+function ClipTextToWidth(ACanvas: TCanvas; const S: string; AMaxW: Integer): string;
+var
+  T: string;
+begin
+  Result := S;
+  if (ACanvas = nil) or (AMaxW <= 0) then Exit;
+  if ACanvas.TextWidth(Result) <= AMaxW then Exit;
+  T := Result;
+  while (Length(T) > 1) and (ACanvas.TextWidth(T + '…') > AMaxW) do
+    SetLength(T, Length(T) - 1);
+  Result := T + '…';
+end;
+
+function WrapPathForWidth(ACanvas: TCanvas; const P: string; AMaxW: Integer): string;
+var
+  Rem: string;
+  Cut, I: Integer;
+begin
+  if (ACanvas = nil) or (AMaxW <= 0) or (ACanvas.TextWidth(P) <= AMaxW) then
+    Exit(P);
+  Result := '';
+  Rem := P;
+  while Rem <> '' do
+  begin
+    if ACanvas.TextWidth(Rem) <= AMaxW then
+    begin
+      if Result <> '' then Result := Result + LineEnding;
+      Result := Result + Rem;
+      Break;
+    end;
+    Cut := 0;
+    for I := 1 to Length(Rem) do
+      if ACanvas.TextWidth(Copy(Rem, 1, I)) <= AMaxW then Cut := I else Break;
+    if Cut < 1 then Cut := 1;
+    for I := Cut downto Max(1, Cut - 16) do
+      if (Rem[I] = '\') or (Rem[I] = '/') or (Rem[I] = '_') or (Rem[I] = '-') then
+      begin
+        Cut := I;
+        Break;
+      end;
+    if Result <> '' then Result := Result + LineEnding;
+    Result := Result + Copy(Rem, 1, Cut);
+    Rem := Copy(Rem, Cut + 1, MaxInt);
+  end;
 end;
 
 function TIconStudioForm.SortLabel: string;
@@ -368,11 +417,11 @@ begin
     BtnTheme.Caption := '◑ 浅色'
   else
     BtnTheme.Caption := '◐ 深色';
-  LabelSideTip.Caption := '操作说明：' + LineEnding +
-    '• 单击磁贴选择，双击打开图像编辑器' + LineEnding +
-    '• F 收藏 / 取消收藏，C 复制完整路径' + LineEnding +
-    '• 支持启动参数 --path=<目录>、--file=<文件>；视频可交给 MediaStudio 播放 / Shotcut 剪辑' + LineEnding +
-    '• ✨ AI 生成图标：本地 zSD Studio 生图并自动纯黑底转透明；◧ 黑底转透明可单独抠底';
+  LabelSideTip.Caption := '操作说明' + LineEnding +
+    '• 单击选择，双击编辑，F 收藏' + LineEnding +
+    '• 参数：--path / --file / --theme=dark' + LineEnding +
+    '• ✨ AI 生成图标：zSD 黑底转透明' + LineEnding +
+    '• ◧ 黑底转透明 · 视频播放/剪辑';
 end;
 
 { ---------- data ---------- }
@@ -667,12 +716,13 @@ begin
   LabelStatSort.Caption := '排序方式：' + SortLabel;
   if FRootPath <> '' then
   begin
-    LabelSourceSub.Caption := FRootPath;
+    LabelSourceSub.Caption := WrapPathForWidth(LabelSourceSub.Canvas, FRootPath, LabelSourceSub.Width);
     if FTruncated then
-      LabelSourceSub.Caption := LabelSourceSub.Caption + '（超过 2000 个，已截断显示）';
+      LabelSourceSub.Caption := LabelSourceSub.Caption + LineEnding + '（超过 2000 个，已截断显示）';
   end
   else
-    LabelSourceSub.Caption := '未指定目录，点击“打开目录”或使用 --path=<目录>';
+    LabelSourceSub.Caption := WrapPathForWidth(LabelSourceSub.Canvas,
+      '未指定目录，点击“打开目录”或使用 --path=<目录>', LabelSourceSub.Width);
 end;
 
 function WrapPathText(const P: string): string;
@@ -719,9 +769,9 @@ begin
     Exit;
   end;
   It := FItems[FSelectedItem];
-  LabelSelName.Caption := It.Name + '.' + LowerCase(It.Fmt);
-  LabelSelCategory.Caption := '分组：' + It.Category + ' · 格式：' + It.Fmt +
-    ' · 类型：' + It.Kind;
+  LabelSelName.Caption := ClipTextToWidth(LabelSelName.Canvas, It.Name + '.' + LowerCase(It.Fmt), LabelSelName.Width);
+  LabelSelCategory.Caption := ClipTextToWidth(LabelSelCategory.Canvas,
+    '分组：' + It.Category + ' · 格式：' + It.Fmt + ' · 类型：' + It.Kind, LabelSelCategory.Width);
   if It.Kind = 'video' then
   begin
     LabelSelFormat.Caption := '视频文件 · 大小：' + FmtBytes(It.Bytes);
@@ -746,7 +796,7 @@ begin
     if It.HasAlpha then Txt := '含透明通道' else Txt := '无透明通道';
     LabelSelLayers.Caption := '通道：' + Txt;
   end;
-  LabelSelPath.Caption := '路径：' + WrapPathText(It.Path);
+  LabelSelPath.Caption := '路径：' + WrapPathForWidth(LabelSelPath.Canvas, It.Path, LabelSelPath.Width - 36);
   if It.Kind = 'video' then
     LabelSelDesc.Caption := '说明：视频资源，可交给 Z-MediaStudio 播放或 Z-Shotcut-LF 深度剪辑，导出新文件且保留原片。'
   else if It.Fmt = 'ICO' then
@@ -755,7 +805,6 @@ begin
     LabelSelDesc.Caption := '说明：矢量图标（仅登记元数据，编辑与编译请先转为 PNG/ICO）。'
   else
     LabelSelDesc.Caption := '说明：位图图像，可缩放、裁剪、旋转、调色、编译 ICO，或交给 PaintFE 深度精修并返回。';
-
   BtnEditImage.Enabled := (It.Kind <> 'vector') and (It.Kind <> 'video');
   BtnCompileIco.Enabled := (It.Kind <> 'vector') and (It.Kind <> 'video');
   BtnExtractIco.Enabled := It.Fmt = 'ICO';
@@ -927,8 +976,7 @@ begin
   C.Font.Style := [fsBold];
   C.Font.Height := -13;
   C.Font.Color := ThText;
-  Cap1 := Rec.Name;
-  if Length(Cap1) > 18 then Cap1 := Copy(Cap1, 1, 16) + '…';
+  Cap1 := ClipTextToWidth(C, Rec.Name, Max(24, Card.Right - Card.Left - 20));
   C.TextRect(Rect(Card.Left + 6, CY, Card.Right - 6, CY + 20), Card.Left + 8, CY, Cap1);
   C.Font.Style := [];
   C.Font.Height := -11;
@@ -938,6 +986,7 @@ begin
   if Rec.Kind = 'video' then Cap2 := '视频 · ' + Cap2
   else if Rec.Fmt = 'ICO' then Cap2 := Cap2 + Format(' · %d 层', [Rec.Layers])
   else if Rec.W > 0 then Cap2 := Cap2 + Format(' · %dx%d', [Rec.W, Rec.H]);
+  Cap2 := ClipTextToWidth(C, Cap2, Max(24, Card.Right - Card.Left - 20));
   C.TextRect(Rect(Card.Left + 6, CY, Card.Right - 6, CY + 18), Card.Left + 8, CY, Cap2);
   C.Brush.Style := bsSolid;
 end;
@@ -977,6 +1026,7 @@ var
   Sc: Double;
   DW, DH, OX, OY: Integer;
   Bg: TColor;
+  Bmp: TBitmap;
 begin
   with PaintBoxLarge do
   begin
@@ -1008,8 +1058,12 @@ begin
     DH := Max(1, Round(FPreviewImg.Height * Sc));
     OX := (ClientWidth - DW) div 2;
     OY := (ClientHeight - DH) div 2;
-    RgbaToBitmapInto(FPreviewImg, FPreviewBmp, DW, DH, Bg);
-    Canvas.Draw(OX, OY, FPreviewBmp);
+    Bmp := RgbaToBitmap(FPreviewImg, DW, DH, Bg);
+    try
+      Canvas.Draw(OX, OY, Bmp);
+    finally
+      Bmp.Free;
+    end;
   end;
 end;
 
@@ -1095,16 +1149,190 @@ begin
   FTimerAuto.OnTimer := @TimerAutoTimer;
 end;
 
-procedure TIconStudioForm.ApplyGridMetrics;
+procedure TIconStudioForm.UpdateGridLayout;
 var
-  CW, RH, I: Integer;
+  availW, cols, i, baseW, extra, rh, rows: Integer;
 begin
-  CW := PreviewBox + 80;
-  RH := PreviewBox + 96;
-  GridAssets.DefaultColWidth := CW;
-  GridAssets.DefaultRowHeight := RH;
-  for I := 0 to GridAssets.ColCount - 1 do
-    GridAssets.ColWidths[I] := CW;
+  if (GridAssets = nil) or (GridAssets.Width <= 10) then Exit;
+  rh := PreviewBox + 96;
+  GridAssets.DefaultRowHeight := rh;
+  availW := GridAssets.Width - 6;
+  cols := Max(1, availW div (PreviewBox + 72));
+  rows := Max(1, (FVisibleCount + cols - 1) div cols);
+  if rows * rh > GridAssets.Height then availW := GridAssets.Width - 26;
+  cols := Max(1, availW div (PreviewBox + 72));
+  GridAssets.ColCount := cols;
+  baseW := Max(PreviewBox + 48, availW div cols);
+  extra := Max(0, availW - baseW * cols);
+  for i := 0 to cols - 1 do
+    GridAssets.ColWidths[i] := baseW + Ord(i < extra);
+  GridAssets.DefaultColWidth := baseW;
+  rows := Max(1, (FVisibleCount + cols - 1) div cols);
+  GridAssets.RowCount := rows;
+  GridAssets.Invalidate;
+end;
+
+procedure TIconStudioForm.ApplyGridMetrics;
+begin
+  UpdateGridLayout;
+end;
+
+procedure TIconStudioForm.LayoutResponsive;
+var
+  SideW, RightW, ListBottom, StatsTop, TipTop, HintLeft, HintW, BadgeLeft: Integer;
+  BottomTipTop, ActionsTop, DescTop, PathTop, PreviewH, ActionH, BtnW, BtnX1, BtnX2: Integer;
+  Sw, P2W, P3W: Integer;
+begin
+  if (PanelHeader = nil) or (PanelToolbar = nil) or (PanelSidebar = nil) or
+     (PanelMain = nil) or (PanelRight = nil) or (StatusBar1 = nil) then Exit;
+
+  { 页头：徽标靠右，标题与副标题按剩余宽度收缩 }
+  BadgeLeft := Max(20, ClientWidth - 20 - PanelBadge.Width);
+  PanelBadge.Left := BadgeLeft;
+  LabelTitle.Width := Max(160, BadgeLeft - LabelTitle.Left - 14);
+  LabelSub.Width := Max(160, BadgeLeft - LabelSub.Left - 14);
+
+  { 工具栏：提示文字贴住主题按钮，空间不足时隐藏 }
+  HintLeft := BtnTheme.Left + BtnTheme.Width + 14;
+  HintW := ClientWidth - HintLeft - 12;
+  LabelToolbarHint.Visible := HintW >= 140;
+  if LabelToolbarHint.Visible then
+  begin
+    LabelToolbarHint.Left := HintLeft;
+    LabelToolbarHint.Width := HintW;
+    LabelToolbarHint.Caption := ClipTextToWidth(LabelToolbarHint.Canvas,
+      '单击选择 · 双击编辑 · F 收藏 · C 复制路径', HintW);
+  end;
+
+  { 左侧栏：宽度随面板，底部信息贴底，分组列表吃掉剩余高度 }
+  SideW := PanelSidebar.ClientWidth;
+  LabelSideTitle.Width := Max(80, SideW - 28);
+  LabelSideSub.Width := Max(80, SideW - 28);
+  ListBoxCats.Left := 12;
+  ListBoxCats.Width := Max(80, SideW - 24);
+  LabelOverviewTitle.Width := Max(80, SideW - 28);
+  LabelStatTotal.Width := Max(80, SideW - 28);
+  LabelStatVisible.Width := Max(80, SideW - 28);
+  LabelStatFav.Width := Max(80, SideW - 28);
+  LabelStatFormat.Width := Max(80, SideW - 28);
+  LabelStatSort.Width := Max(80, SideW - 28);
+  PanelSource.Left := 14;
+  PanelSource.Width := Max(100, SideW - 28);
+  LabelSourceTitle.Width := Max(60, PanelSource.ClientWidth - 24);
+  LabelSourceSub.Width := Max(60, PanelSource.ClientWidth - 24);
+  LabelSourceSub.Height := Max(40, PanelSource.Height - 38);
+  LabelSideTip.Left := 14;
+  LabelSideTip.Width := Max(80, SideW - 28);
+
+  LabelSideTip.Height := 122;
+  TipTop := Max(64, PanelSidebar.ClientHeight - 10 - LabelSideTip.Height);
+  LabelSideTip.Top := TipTop;
+  PanelSource.Top := Max(64, TipTop - 10 - PanelSource.Height);
+  StatsTop := Max(64, PanelSource.Top - 12 - 124);
+  LabelStatTotal.Top := StatsTop;
+  LabelStatVisible.Top := StatsTop + 26;
+  LabelStatFav.Top := StatsTop + 52;
+  LabelStatFormat.Top := StatsTop + 78;
+  LabelStatSort.Top := StatsTop + 104;
+  LabelOverviewTitle.Top := Max(48, StatsTop - 28);
+  ListBottom := LabelOverviewTitle.Top - 10;
+  ListBoxCats.Height := Max(96, ListBottom - ListBoxCats.Top);
+
+  { 中央资源网格：铺满面板，列数随宽度重算 }
+  LabelGridTitle.Left := 16;
+  LabelGridTitle.Top := 10;
+  LabelGridTitle.Width := Max(160, PanelMain.ClientWidth - 32);
+  LabelGridSummary.Left := 16;
+  LabelGridSummary.Top := 38;
+  LabelGridSummary.Width := Max(160, PanelMain.ClientWidth - 32);
+  GridAssets.Left := 14;
+  GridAssets.Top := 64;
+  GridAssets.Width := Max(120, PanelMain.ClientWidth - 28);
+  GridAssets.Height := Max(100, PanelMain.ClientHeight - 64 - 14);
+  LabelEmpty.Left := 24;
+  LabelEmpty.Top := Max(90, (PanelMain.ClientHeight div 2) - 30);
+  LabelEmpty.Width := Max(160, PanelMain.ClientWidth - 48);
+  UpdateGridLayout;
+
+  { 右侧检查器：按钮区贴底、预览区吃剩余高度，两列按钮等宽 }
+  RightW := PanelRight.ClientWidth;
+  LabelInspectorTitle.Width := Max(80, RightW - 28);
+  LabelSelName.Width := Max(80, RightW - 28);
+  LabelSelCategory.Width := Max(80, RightW - 28);
+  LabelSelFormat.Width := Max(80, RightW - 28);
+  LabelSelLayers.Width := Max(80, RightW - 28);
+  PaintBoxLarge.Left := 14;
+  PaintBoxLarge.Width := Max(100, RightW - 28);
+  PaintBoxLarge.Top := 142;
+  LabelSelPath.Left := 14;
+  LabelSelPath.Width := Max(80, RightW - 28);
+  LabelSelDesc.Left := 14;
+  LabelSelDesc.Width := Max(80, RightW - 28);
+  LabelRightTip.Left := 14;
+  LabelRightTip.Width := Max(80, RightW - 28);
+
+  ActionH := 230;
+  BottomTipTop := PanelRight.ClientHeight - 24;
+  LabelRightTip.Top := BottomTipTop;
+  ActionsTop := BottomTipTop - 8 - ActionH;
+  DescTop := ActionsTop - 8 - 44;
+  PathTop := DescTop - 6 - 48;
+  PreviewH := Max(96, PathTop - 6 - PaintBoxLarge.Top);
+  PaintBoxLarge.Height := PreviewH;
+  LabelSelPath.Top := PathTop;
+  LabelSelPath.Height := 48;
+  LabelSelDesc.Top := DescTop;
+  LabelSelDesc.Height := 44;
+  PanelActions.Left := 12;
+  PanelActions.Top := ActionsTop;
+  PanelActions.Width := Max(160, RightW - 24);
+  PanelActions.Height := ActionH;
+  BtnW := Max(64, (PanelActions.Width - 24) div 2);
+  BtnX1 := 8;
+  BtnX2 := BtnX1 + BtnW + 8;
+
+  BtnEditImage.SetBounds(BtnX1, 8, BtnW, 34);
+  BtnCompileIco.SetBounds(BtnX2, 8, BtnW, 34);
+  BtnExtractIco.SetBounds(BtnX1, 44, BtnW, 34);
+  BtnConvert.SetBounds(BtnX2, 44, BtnW, 34);
+  BtnPaintFE.SetBounds(BtnX1, 80, BtnW, 34);
+  BtnShotcut.SetBounds(BtnX2, 80, BtnW, 34);
+  BtnPlayMedia.SetBounds(BtnX1, 116, BtnW, 34);
+  BtnCycleSize.SetBounds(BtnX2, 116, BtnW, 34);
+  BtnFavorite.SetBounds(BtnX1, 152, BtnW, 34);
+  BtnCopyPath.SetBounds(BtnX2, 152, BtnW, 34);
+  BtnAiIcon.SetBounds(BtnX1, 188, BtnW, 34);
+  BtnChromaKey.SetBounds(BtnX2, 188, BtnW, 34);
+
+  { 状态栏：按窗口宽度重新分配三段 }
+  Sw := StatusBar1.ClientWidth;
+  if Sw > 0 then
+  begin
+    if Sw >= 1300 then
+    begin
+      P2W := 360;
+      P3W := 250;
+    end
+    else
+    begin
+      P2W := 320;
+      P3W := 220;
+    end;
+    StatusBar1.Panels[0].Width := Max(220, Sw - P2W - P3W - 4);
+    StatusBar1.Panels[1].Width := P2W;
+    StatusBar1.Panels[2].Width := P3W;
+  end;
+
+  if FShownOnce then
+  begin
+    UpdateStats;
+    UpdateInspector;
+  end;
+end;
+
+procedure TIconStudioForm.FormResize(Sender: TObject);
+begin
+  LayoutResponsive;
 end;
 
 procedure TIconStudioForm.FormShow(Sender: TObject);
@@ -1116,6 +1344,7 @@ begin
   if FShownOnce then Exit;
   FShownOnce := True;
   ApplyTheme;
+  LayoutResponsive;
   if FStartFile <> '' then
   begin
     if FileExists(FStartFile) then
@@ -1139,6 +1368,7 @@ begin
     if Found then LoadFolder(Cand, '');
   end;
   ApplyScenario(FScenario);
+  LayoutResponsive;
   if (FScenario = 8) or (FScenario = 9) or (FScenario = 12) or (FScenario = 13) then
     FTimerAuto.Enabled := True;
 end;

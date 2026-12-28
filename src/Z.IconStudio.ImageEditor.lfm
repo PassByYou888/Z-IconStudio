@@ -6,7 +6,7 @@ object ImageEditorForm: TImageEditorForm
   Caption = 'Z-IconStudio Editor · 图像编辑器'
   ClientHeight = 760
   ClientWidth = 1080
-  Constraints.MinHeight = 640
+  Constraints.MinHeight = 680
   Constraints.MinWidth = 960
   Font.Height = -15
   Font.Quality = fqCleartypeNatural
@@ -15,6 +15,7 @@ object ImageEditorForm: TImageEditorForm
   Position = poScreenCenter
   OnCreate = FormCreate
   OnKeyDown = FormKeyDown
+  OnResize = FormResize
   OnShow = FormShow
   LCLVersion = '4.8.0.0'
   object PanelTop: TPanel

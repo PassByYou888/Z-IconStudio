@@ -13,6 +13,7 @@ object IcoCompilerForm: TIcoCompilerForm
   Font.Name = 'Microsoft YaHei'
   Position = poScreenCenter
   OnCreate = FormCreate
+  OnResize = FormResize
   OnShow = FormShow
   LCLVersion = '4.8.0.0'
   object PanelPreview: TPanel

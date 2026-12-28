@@ -55,6 +55,7 @@ type
     PaintBoxCanvas: TPaintBox;
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
+    procedure FormResize(Sender: TObject);
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure BtnRotateLClick(Sender: TObject);
     procedure BtnRotateRClick(Sender: TObject);
@@ -84,12 +85,15 @@ type
     FScale: Double;
     FDark: Boolean;
     FBmp: TBitmap;
+    FHintText: string;
     procedure LoadFromPath;
     procedure PushUndo;
     procedure SyncEdits;
     procedure RefreshView;
     procedure ApplyTheme;
     procedure SetHint(const S: string);
+    procedure LayoutResponsive;
+    procedure RefreshHeaderText;
   public
     property SourcePath: string read FPath write FPath;
     property DarkTheme: Boolean read FDark write FDark;
@@ -101,12 +105,28 @@ implementation
 
 uses Z.IconStudio.IcoCompiler;
 
+function ClipTextToWidth(ACanvas: TCanvas; const S: string; AMaxW: Integer): string;
+var
+  T: string;
+begin
+  Result := S;
+  if (ACanvas = nil) or (AMaxW <= 0) then Exit;
+  if ACanvas.TextWidth(Result) <= AMaxW then Exit;
+  T := Result;
+  while (Length(T) > 1) and (ACanvas.TextWidth(T + '…') > AMaxW) do
+    SetLength(T, Length(T) - 1);
+  Result := T + '…';
+end;
+
 procedure TImageEditorForm.FormCreate(Sender: TObject);
 begin
+  KeyPreview := True;
+  SetLength(FUndo, 8);
   FBmp := TBitmap.Create;
   FUndoCount := 0;
   FZoomFit := True;
   FScale := 1.0;
+  FHintText := '';
   EditBright.Text := '0';
   EditContrast.Text := '0';
   LabelTip.Caption := '常用工作流：' + sLineBreak +
@@ -155,8 +175,101 @@ end;
 
 procedure TImageEditorForm.SetHint(const S: string);
 begin
-  LabelHint.Caption := S;
+  FHintText := S;
+  LabelHint.Caption := ClipTextToWidth(LabelHint.Canvas, FHintText, LabelHint.Width);
   LabelHint.Repaint;
+end;
+
+procedure TImageEditorForm.RefreshHeaderText;
+var
+  FN: string;
+begin
+  if FPath <> '' then
+  begin
+    FN := ExtractFileName(FPath);
+    LabelName.Caption := ClipTextToWidth(LabelName.Canvas, FN, LabelName.Width);
+    LabelInfo.Caption := ClipTextToWidth(LabelInfo.Canvas, '源文件：' + FN, LabelInfo.Width);
+  end
+  else
+  begin
+    LabelName.Caption := ClipTextToWidth(LabelName.Canvas, LabelName.Caption, LabelName.Width);
+    LabelInfo.Caption := ClipTextToWidth(LabelInfo.Canvas, LabelInfo.Caption, LabelInfo.Width);
+  end;
+end;
+
+procedure TImageEditorForm.LayoutResponsive;
+var
+  Btns: array[0..8] of TButton;
+  I, X, Row, MaxRight, RightW, TipH: Integer;
+begin
+  if (PanelTop = nil) or (PanelBottom = nil) or (PanelRight = nil) or
+     (LabelHint = nil) or (LabelName = nil) then Exit;
+  Btns[0] := BtnRotateL; Btns[1] := BtnRotateR; Btns[2] := BtnFlipH;
+  Btns[3] := BtnFlipV; Btns[4] := BtnGray; Btns[5] := BtnUndo;
+  Btns[6] := BtnReset; Btns[7] := BtnFit; Btns[8] := BtnActual;
+  MaxRight := ClientWidth - 12;
+  X := 12;
+  Row := 0;
+  for I := 0 to High(Btns) do
+  begin
+    if (X > 12) and (X + Btns[I].Width > MaxRight) then
+    begin
+      Inc(Row);
+      X := 12;
+    end;
+    Btns[I].Left := X;
+    Btns[I].Top := 10 + Row * 44;
+    X := X + Btns[I].Width + 8;
+  end;
+  if Row > 0 then
+    PanelTop.Height := 10 + (Row + 1) * 44 + 4
+  else
+    PanelTop.Height := 64;
+
+  LabelHint.Left := 448;
+  LabelHint.Width := Max(100, ClientWidth - LabelHint.Left - 12);
+  LabelHint.Caption := ClipTextToWidth(LabelHint.Canvas, FHintText, LabelHint.Width);
+
+  RightW := PanelRight.ClientWidth;
+  LabelName.Width := Max(80, RightW - 28);
+  LabelSize.Width := Max(80, RightW - 28);
+  LabelInfo.Width := Max(80, RightW - 28);
+  LabelResize.Width := Max(80, RightW - 28);
+  BtnResize.Width := Max(100, RightW - 28);
+  LabelCrop.Width := Max(80, RightW - 28);
+  BtnCrop.Width := Max(100, RightW - 28);
+  LabelAdj.Width := Max(80, RightW - 28);
+  BtnAdjust.Width := Max(100, RightW - 28);
+  LabelTip.Width := Max(80, RightW - 28);
+  LabelTip.Left := 14;
+  LabelTip.Top := 456;
+  TipH := PanelRight.ClientHeight - LabelTip.Top - 10;
+  if TipH < 28 then
+  begin
+    LabelTip.Visible := False;
+  end
+  else
+  begin
+    LabelTip.Visible := True;
+    LabelTip.Height := TipH;
+    if TipH < 100 then
+      LabelTip.Caption := '工作流：裁剪 → 旋转 → 调色 → 另存 / ICO' + LineEnding +
+        '支持常见位图与 ICO 读写。'
+    else
+      LabelTip.Caption := '常用工作流：' + sLineBreak +
+        '1. 缩放 / 裁剪到目标尺寸；' + sLineBreak +
+        '2. 旋转、翻转修正方向；' + sLineBreak +
+        '3. 调整亮度 / 对比度或转灰度；' + sLineBreak +
+        '4. 另存为 PNG/JPG/BMP/TGA/TIFF，或直接编译为多尺寸 ICO。' + sLineBreak + sLineBreak +
+        '支持 PNG、JPG、BMP、GIF、TGA、TIFF、ICO 的读取。';
+  end;
+  RefreshHeaderText;
+  SetHint(FHintText);
+end;
+
+procedure TImageEditorForm.FormResize(Sender: TObject);
+begin
+  LayoutResponsive;
 end;
 
 procedure TImageEditorForm.LoadFromPath;
@@ -191,7 +304,7 @@ end;
 procedure TImageEditorForm.RefreshView;
 begin
   SyncEdits;
-  PaintBoxCanvas.Invalidate;
+  PaintBoxCanvas.Repaint;
 end;
 
 procedure TImageEditorForm.PushUndo;
@@ -211,6 +324,7 @@ end;
 procedure TImageEditorForm.FormShow(Sender: TObject);
 begin
   ApplyTheme;
+  LayoutResponsive;
   BtnUndo.Enabled := False;
   if FPath <> '' then
   begin
@@ -218,6 +332,7 @@ begin
     FOrig := CloneRgbaImage(FImg);
   end;
   RefreshView;
+  LayoutResponsive;
 end;
 
 procedure TImageEditorForm.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -231,6 +346,7 @@ var
   CW, CH, DW, DH, OX, OY: Integer;
   Sc: Double;
   Bg: TColor;
+  Bmp: TBitmap;
 begin
   with PaintBoxCanvas do
   begin
@@ -257,8 +373,12 @@ begin
     OX := (CW - DW) div 2;
     OY := (CH - DH) div 2;
     if FDark then Bg := $2A2C33 else Bg := $FFFFFF;
-    RgbaToBitmapInto(FImg, FBmp, DW, DH, Bg);
-    Canvas.Draw(OX, OY, FBmp);
+    Bmp := RgbaToBitmap(FImg, DW, DH, Bg);
+    try
+      Canvas.Draw(OX, OY, Bmp);
+    finally
+      Bmp.Free;
+    end;
     Canvas.Pen.Color := $9CA3AF;
     Canvas.Brush.Style := bsClear;
     Canvas.Rectangle(OX - 1, OY - 1, OX + DW + 1, OY + DH + 1);
@@ -335,7 +455,7 @@ end;
 procedure TImageEditorForm.BtnFitClick(Sender: TObject);
 begin
   FZoomFit := True;
-  PaintBoxCanvas.Invalidate;
+  PaintBoxCanvas.Repaint;
   SetHint('预览已切换为适应窗口。');
 end;
 
@@ -343,7 +463,7 @@ procedure TImageEditorForm.BtnActualClick(Sender: TObject);
 begin
   FZoomFit := False;
   FScale := 1.0;
-  PaintBoxCanvas.Invalidate;
+  PaintBoxCanvas.Repaint;
   SetHint('预览已切换为 1:1 原始像素。');
 end;
 
@@ -473,3 +593,5 @@ begin
 end;
 
 end.
+
+

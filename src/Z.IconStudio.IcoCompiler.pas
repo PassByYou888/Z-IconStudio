@@ -34,10 +34,12 @@ type
     LabelResult: TLabel;
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
+    procedure FormResize(Sender: TObject);
     procedure PaintBoxPreviewPaint(Sender: TObject);
     procedure SizeChange(Sender: TObject);
     procedure BtnCompileClick(Sender: TObject);
     procedure BtnCloseClick(Sender: TObject);
+    procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
   private
     FSourcePath: string;
     FSourceTitle: string;
@@ -50,6 +52,7 @@ type
     function SizesText: string;
     procedure UpdateSummary;
     procedure ApplyTheme;
+    procedure LayoutResponsive;
   public
     property SourceImage: TRgbaImage read FImage write FImage;
     property HasSourceImage: Boolean read FHasImage write FHasImage;
@@ -64,6 +67,7 @@ implementation
 
 procedure TIcoCompilerForm.FormCreate(Sender: TObject);
 begin
+  KeyPreview := True;
   FBmp := TBitmap.Create;
   ComboFit.Items.Clear;
   ComboFit.Items.Add('适应（fit）：完整保留图像，透明留白补齐正方形');
@@ -91,9 +95,69 @@ begin
   end;
 end;
 
+procedure TIcoCompilerForm.LayoutResponsive;
+var
+  LeftW, ContentW, X, PreviewH, ResultH: Integer;
+begin
+  if (PanelPreview = nil) or (PanelOptions = nil) or (PaintBoxPreview = nil) then Exit;
+  LeftW := ClientWidth * 42 div 100;
+  if LeftW < 320 then LeftW := 320;
+  if LeftW > 420 then LeftW := 420;
+  PanelPreview.Width := LeftW;
+
+  LabelPreview.Left := 16;
+  LabelPreview.Width := Max(120, LeftW - 32);
+  PaintBoxPreview.Left := 16;
+  PaintBoxPreview.Top := 44;
+  PaintBoxPreview.Width := Max(120, LeftW - 32);
+  LabelSource.Left := 16;
+  LabelSource.Width := Max(120, LeftW - 32);
+  LabelSummary.Left := 16;
+  LabelSummary.Width := Max(120, LeftW - 32);
+  LabelSummary.Top := Max(150, ClientHeight - 16 - 60);
+  LabelSource.Top := Max(100, LabelSummary.Top - 8 - 44);
+  PreviewH := LabelSource.Top - 8 - PaintBoxPreview.Top;
+  if PreviewH < 100 then PreviewH := 100;
+  PaintBoxPreview.Height := PreviewH;
+
+  X := 20;
+  ContentW := Max(280, PanelOptions.ClientWidth - 40);
+  LabelTitle.Left := X;
+  LabelTitle.Width := ContentW;
+  LabelSub.Left := X;
+  LabelSub.Width := ContentW;
+  LabelSizes.Left := X;
+  LabelSizes.Width := ContentW;
+  LabelFit.Left := X;
+  LabelFit.Width := ContentW;
+  ComboFit.Left := X;
+  ComboFit.Width := ContentW;
+  BtnCompile.Left := X;
+  BtnCompile.Width := ContentW;
+  BtnClose.Left := X;
+  BtnClose.Width := ContentW;
+  LabelResult.Left := X;
+  LabelResult.Width := ContentW;
+  ResultH := ClientHeight - LabelResult.Top - 14;
+  if ResultH < 48 then ResultH := 48;
+  LabelResult.Height := ResultH;
+  PaintBoxPreview.Invalidate;
+end;
+
+procedure TIcoCompilerForm.FormResize(Sender: TObject);
+begin
+  LayoutResponsive;
+end;
+
+procedure TIcoCompilerForm.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+  if Key = 27 then Close;
+end;
+
 procedure TIcoCompilerForm.FormShow(Sender: TObject);
 begin
   ApplyTheme;
+  LayoutResponsive;
   FLoaded := False;
   if FHasImage then
   begin
@@ -114,6 +178,7 @@ begin
   if FLoaded then
     LabelResult.Caption := Format('源图 %d × %d px，可直接编译。', [FImage.Width, FImage.Height]);
   UpdateSummary;
+  LayoutResponsive;
   PaintBoxPreview.Invalidate;
 end;
 
@@ -152,6 +217,7 @@ var
   Sc: Double;
   DW, DH, OX, OY: Integer;
   Bg: TColor;
+  Bmp: TBitmap;
 begin
   with PaintBoxPreview do
   begin
@@ -166,8 +232,12 @@ begin
     DH := Max(1, Round(FImage.Height * Sc));
     OX := (ClientWidth - DW) div 2;
     OY := (ClientHeight - DH) div 2;
-    RgbaToBitmapInto(FImage, FBmp, DW, DH, Bg);
-    Canvas.Draw(OX, OY, FBmp);
+    Bmp := RgbaToBitmap(FImage, DW, DH, Bg);
+    try
+      Canvas.Draw(OX, OY, Bmp);
+    finally
+      Bmp.Free;
+    end;
     Canvas.Pen.Color := $9CA3AF;
     Canvas.Brush.Style := bsClear;
     Canvas.Rectangle(OX - 1, OY - 1, OX + DW + 1, OY + DH + 1);
@@ -228,3 +298,4 @@ begin
 end;
 
 end.
+

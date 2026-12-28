@@ -6,14 +6,15 @@ object IconStudioForm: TIconStudioForm
   Caption = 'Z-IconStudio Workbench — Z 系图标·图像·视频工作台'
   ClientHeight = 880
   ClientWidth = 1360
-  Constraints.MinHeight = 820
-  Constraints.MinWidth = 1280
+  Constraints.MinHeight = 780
+  Constraints.MinWidth = 1200
   Font.Height = -16
   Font.Quality = fqCleartypeNatural
   Font.Name = 'Microsoft YaHei'
   KeyPreview = True
   OnCreate = FormCreate
   OnKeyDown = FormKeyDown
+  OnResize = FormResize
   OnShow = FormShow
   LCLVersion = '4.8.0.0'
   object PanelHeader: TPanel
@@ -71,7 +72,7 @@ object IconStudioForm: TIconStudioForm
         Height = 22
         AutoSize = False
         Alignment = taCenter
-        Caption = 'Z ICON STUDIO · v2.2.0'
+        Caption = 'Z ICON STUDIO · v2.2.1'
         Font.Height = -14
         Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei'
@@ -761,7 +762,7 @@ object IconStudioForm: TIconStudioForm
       Width = 312
       Height = 16
       AutoSize = False
-      Caption = 'MCP：ziconstudio-mcp · CLI：ziconstudio-cli · AI：zSD Studio'
+      Caption = 'MCP / CLI / zSD Studio 已集成'
       Font.Height = -11
       Font.Quality = fqCleartypeNatural
       Font.Name = 'Microsoft YaHei'
