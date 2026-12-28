@@ -42,14 +42,14 @@ if (-not (Test-Path $cli)) { Write-Host "missing $cli"; exit 2 }
 if (-not (Test-Path $mcp)) { Write-Host "missing $mcp"; exit 2 }
 
 $j = (Invoke-Cli 'selfcheck --json') | ConvertFrom-Json
-Assert-True ($j.ok -eq $true -and $j.status -eq 'PASS' -and @($j.checks).Count -eq 7) 'cli selfcheck PASS (7 checks)'
+Assert-True ($j.ok -eq $true -and $j.status -eq 'PASS' -and @($j.checks).Count -eq 8) 'cli selfcheck PASS (8 checks)'
 
 $j = (Invoke-Cli 'capabilities --json') | ConvertFrom-Json
-Assert-True ($j.ok -eq $true -and $j.name -eq 'Z-IconStudio' -and $j.version -eq '2.2.3') 'cli capabilities v2.2.3'
-Assert-True (@($j.cliCommands).Count -eq 22 -and @($j.mcpTools).Count -eq 22) 'cli capabilities 22 commands / 22 mcp tools'
+Assert-True ($j.ok -eq $true -and $j.name -eq 'Z-IconStudio' -and $j.version -eq '2.3.0') 'cli capabilities v2.3.0'
+Assert-True (@($j.cliCommands).Count -eq 23 -and @($j.mcpTools).Count -eq 23) 'cli capabilities 23 commands / 23 mcp tools'
 
 $j = (Invoke-Cli 'integrations --json') | ConvertFrom-Json
-Assert-True ($j.ok -eq $true -and $j.version -eq '2.2.3' -and ($null -ne $j.integrations.paintfe) -and ($null -ne $j.integrations.shotcut) -and ($null -ne $j.integrations.mediastudio) -and ($null -ne $j.integrations.sdstudio)) 'cli integrations status contract (incl. sdstudio)'
+Assert-True ($j.ok -eq $true -and $j.version -eq '2.3.0' -and ($null -ne $j.integrations.paintfe) -and ($null -ne $j.integrations.shotcut) -and ($null -ne $j.integrations.mediastudio) -and ($null -ne $j.integrations.sdstudio)) 'cli integrations status contract (incl. sdstudio)'
 
 $j = (Invoke-Cli 'list --category=导航 --format=SVG --json') | ConvertFrom-Json
 Assert-True ($j.count -eq 3 -and $j.total -eq 3) 'cli list 导航 SVG = 3'
@@ -247,7 +247,7 @@ $escFixture = ($fixture -replace '\\','\\')
 $escMcpChroma = ((Join-Path $tmp 'mcp_chroma.png') -replace '\\','\\')
 $escMcpOutDir = ((Join-Path $tmp 'mcp-sd') -replace '\\','\\')
 $lines = @(
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"smoke","version":"2.2.3"}}}',
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"smoke","version":"2.3.0"}}}',
   '{"jsonrpc":"2.0","method":"notifications/initialized"}',
   '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}',
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"iconstudio_selfcheck","arguments":{}}}',
@@ -258,7 +258,8 @@ $lines = @(
   ('{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"iconstudio_scan_library","arguments":{"folder":"' + $escVideos + '"}}}'),
   '{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"iconstudio_sd_status","arguments":{"api_url":"http://127.0.0.1:18795","timeout_ms":1500}}}',
   ('{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"iconstudio_chroma_key","arguments":{"src":"' + $escFixture + '","dst":"' + $escMcpChroma + '","mode":"global","color":"#000000","tolerance":16,"softness":48,"decontaminate":true}}}'),
-  ('{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"iconstudio_generate_icon","arguments":{"prompt":"cute robot head","style":"flat","model":"sd-turbo","api_url":"http://127.0.0.1:18795","auto_start":false,"outdir":"' + $escMcpOutDir + '","name":"mcp_icon","icon_size":128,"keep_raw":true,"tolerance":16,"softness":48}}}')
+  ('{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"iconstudio_generate_icon","arguments":{"prompt":"cute robot head","style":"flat","model":"sd-turbo","api_url":"http://127.0.0.1:18795","auto_start":false,"outdir":"' + $escMcpOutDir + '","name":"mcp_icon","icon_size":128,"keep_raw":true,"tolerance":16,"softness":48}}}'),
+  ('{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"iconstudio_classify","arguments":{"path":"' + $escPng + '"}}}')
 )
 $psi = New-Object System.Diagnostics.ProcessStartInfo
 $psi.FileName = $mcp
@@ -283,9 +284,9 @@ foreach ($line in ($mcpOut -split "`n")) {
   if ($null -ne $o.id) { $resp[[string]$o.id] = $o }
 }
 Assert-True ($p.ExitCode -eq 0 -and $resp.ContainsKey('1') -and $resp['1'].result.serverInfo.name -eq 'ziconstudio-mcp') 'mcp initialize'
-Assert-True ($resp.ContainsKey('2') -and @($resp['2'].result.tools).Count -eq 22) 'mcp tools/list = 22'
+Assert-True ($resp.ContainsKey('2') -and @($resp['2'].result.tools).Count -eq 23) 'mcp tools/list = 23'
 $j3 = $resp['3'].result.content[0].text | ConvertFrom-Json
-Assert-True ($j3.ok -eq $true -and $j3.status -eq 'PASS' -and @($j3.checks).Count -eq 7) 'mcp iconstudio_selfcheck PASS (7 checks)'
+Assert-True ($j3.ok -eq $true -and $j3.status -eq 'PASS' -and @($j3.checks).Count -eq 8) 'mcp iconstudio_selfcheck PASS (8 checks)'
 $j4 = $resp['4'].result.content[0].text | ConvertFrom-Json
 Assert-True ($j4.count -eq 2) 'mcp iconstudio_search_assets arrow = 2'
 $j5 = $resp['5'].result.content[0].text | ConvertFrom-Json
@@ -293,7 +294,7 @@ Assert-True ($j5.ok -eq $true -and $j5.count -eq 31) 'mcp iconstudio_scan_librar
 $j6 = $resp['6'].result.content[0].text | ConvertFrom-Json
 Assert-True ($j6.ok -eq $true -and $j6.info.width -eq 256) 'mcp iconstudio_image_info PNG 256'
 $j7 = $resp['7'].result.content[0].text | ConvertFrom-Json
-Assert-True ($j7.ok -eq $true -and $j7.version -eq '2.2.3' -and ($null -ne $j7.integrations.paintfe) -and ($null -ne $j7.integrations.sdstudio)) 'mcp iconstudio_integration_status (incl. sdstudio)'
+Assert-True ($j7.ok -eq $true -and $j7.version -eq '2.3.0' -and ($null -ne $j7.integrations.paintfe) -and ($null -ne $j7.integrations.sdstudio)) 'mcp iconstudio_integration_status (incl. sdstudio)'
 $j8 = $resp['8'].result.content[0].text | ConvertFrom-Json
 Assert-True ($j8.ok -eq $true -and $j8.count -eq 2 -and $j8.assets[0].kind -eq 'video') 'mcp iconstudio_scan_library videos = 2'
 $j9 = $resp['9'].result.content[0].text | ConvertFrom-Json
@@ -302,6 +303,13 @@ $j10 = $resp['10'].result.content[0].text | ConvertFrom-Json
 Assert-True ($j10.ok -eq $true -and $j10.hasAlpha -eq $true -and $j10.removedPixels -gt 40000 -and (Test-Path -LiteralPath $j10.output)) 'mcp iconstudio_chroma_key'
 $j11 = $resp['11'].result.content[0].text | ConvertFrom-Json
 Assert-True ($j11.ok -eq $true -and $j11.transparent -eq $true -and $j11.output.width -eq 128 -and $j11.output.height -eq 128 -and (Test-Path -LiteralPath $j11.output.path) -and (Test-Path -LiteralPath $j11.rawPath)) 'mcp iconstudio_generate_icon (prompt -> PNG -> transparent + raw)'
+$j12 = $resp['12'].result.content[0].text | ConvertFrom-Json
+Assert-True ($j12.ok -eq $true -and $j12.classification.role -ne '' -and $j12.classification.confidence -gt 0) 'mcp iconstudio_classify returns role/confidence'
+
+$j = (Invoke-Cli ('classify "' + $samples + '" --json')) | ConvertFrom-Json
+Assert-True ($j.ok -eq $true -and $j.total -eq 31 -and $j.algorithmClassified -eq 31 -and @($j.items).Count -eq 31) 'cli classify sample-icons = 31'
+$j = (Invoke-Cli ('classify "' + $png + '" --json')) | ConvertFrom-Json
+Assert-True ($j.ok -eq $true -and $j.classification.role -ne '' -and $j.classification.confidence -gt 0) 'cli classify single PNG returns role/confidence'
 
 $fmtLfm = Join-Path $repo 'src\Z.IconStudio.FormatConvertForm.lfm'
 $fmtPas = Join-Path $repo 'src\Z.IconStudio.FormatConvertForm.pas'

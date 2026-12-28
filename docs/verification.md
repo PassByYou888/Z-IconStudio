@@ -1,3 +1,22 @@
+# 验证记录 · Z-IconStudio 2.3.0（2026-12-28）
+
+## 构建与冒烟
+
+- `pmmake.exe pmmake.pms --build --mode=Release`：`projects=4 failed=0 warnings=0` / `builds=4 buildfailed=0`（Release，Windows x64）。
+- `scripts/smoke_test.ps1`：**64 项全部 PASS**（`ALL SMOKE TESTS PASS`），CLI/MCP 为 23 命令 / 23 工具，`capabilities` 版本 2.3.0，`selfcheck` 8 项；新增 CLI 目录/单图 `classify` 与 MCP `iconstudio_classify` 3 项断言。
+
+## 分类能力验证（v2.3）
+
+- 算法分类：`examples/sample-icons` 31 个位图全部成功分类（30 个 `color_tile`、1 个 banner；算法判定 banner 的宽图进入灰区，供 LLM 精分）；单图 `app/zeditor.png` 返回 `role=color_tile`、`confidence=0.9`。
+- 真实 LLM 精分（本机 Z-AgentHub 经局域网转发到 GUI 测试环境）：`banner-gradient.jpg` 返回 `role=banner`、`style=photo_banner`、`subject=渐变背景`、`tags=渐变,线条,背景,抽象`、`source=llm-qwen3vl`、`confidence=0.95`；GUI 状态栏「AI 精分完成：渐变背景 · 横幅/宽图 / 照片/渐变横幅 · 95% · AI 精分」。
+- 失败兜底：Z-AgentHub 不可达时 GUI 状态栏显示 `AI 精分失败：llm_request_failed: ...`，算法结果、卡片第三行与缓存保持不变。
+- 跨平台双编译器：`Z.Learn.IconClassify.pas` 在 Windows FPC 3.2.2 与 Windows Delphi 37.0 探针均编译运行通过（输出 `ui_glyph|line_art|0.97`）；Linux 环境使用 FPC 3.2.2 x86_64-linux 真实编译生成 ELF 64-bit x86-64 并运行探针，输出 `OK|color_tile|flat_color|colorful|0.90|#DC2828`；源文件 sha256 `8128a96957efe7d9189364b3da7bddbe1dfa8007534c9ed5c91f57f82d8e6908`。
+- MCP 端到端：`initialize` → `tools/list`（23 工具）→ `tools/call iconstudio_classify` 返回 `ok:true` 且含 `role/style/subject/tags/source`；`selfcheck` 通过 8 项。
+- GUI 实机点击与截图：启动 `bin\ziconstudio.exe`，真实点击「▦ 智能分类」状态栏显示已分类 31 个、灰区 1 个、失败 0 个；真实点击「✨ AI 精分」成功并在卡片第三行显示 `横向 · 渐变背景 · 95% AI`；浅色/深色主题、1600×900 宽屏、最小窗口 1216×819 均检查无溢出，保存新截图 `17_classify_ai_light.png`、`18_classify_ai_dark.png`、`19_classify_wide_dark.png`、`20_classify_min_dark.png`（共 20 张）。
+- 依赖边界：无外部算法库依赖，仅基于纯 Pascal 19 维特征实现；分类核心库无 CoreLibrary 依赖。
+
+---
+
 # 验证记录 · Z-IconStudio 2.2.3（2026-12-28）
 
 ## 构建与冒烟

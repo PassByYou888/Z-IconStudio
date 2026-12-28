@@ -1,4 +1,4 @@
-﻿# 产品定义 · Z-IconStudio 2.2.3
+﻿# 产品定义 · Z-IconStudio 2.3.0
 
 ## 一句话定义
 
@@ -10,10 +10,11 @@ Z-IconStudio 是面向 Z 系 APP / UI 开发的**图标编辑器 · 图标·图�
 - UI 工程师：需要快速在真实素材目录里按格式、分组、关键词定位图标/图像/视频，查看尺寸、透明通道、图层或视频属性，并一键交给精修或剪辑工具。
 - Agent / 自动化脚本：需要批量转换、编译 ICO、AI 生成透明图标、黑底转透明、读取图像元数据、调用外部编辑器精修/剪辑/播放，不想安装庞大的额外依赖，也不使用豆包图像模型。
 
-## 核心能力（v2.2.3）
+## 核心能力（v2.3.0）
 
 - **目录浏览**：`--path` / `--file` / 打开目录 / 刷新；扫描 16 类扩展名（9 类图标/图像含 SVG 元数据 + 7 类视频 MP4/M4V/MKV/MOV/AVI/WEBM/WMV），最多 2000 个、递归 8 层，按子目录自动分组。
-- **专业工作台 UI**：轻量浅色 / 深色双主题、目录分组侧栏、真实缩略图网格（64/96/128 px，视频卡显示 ▶ 占位）、检查器、收藏、搜索、格式筛选、4 种排序、空态引导；操作区两列 6 行 12 按钮。
+- **专业工作台 UI**：轻量浅色 / 深色双主题、目录分组侧栏、真实缩略图网格（64/96/128 px，视频卡显示 ▶ 占位）、检查器、收藏、搜索、格式筛选、4 种排序、空态引导；操作区两列 7 行 14 按钮。
+- **图标/小图智能分类（v2.3 核心新增）**：主界面「▦ 智能分类」对当前目录位图批量运行纯算法快速分类（19 维视觉特征 + 规则/最近原型，毫秒级），输出角色（线稿/彩色图标、横幅/宽图、照片/浅色图等）、风格（线稿、扁平彩色、渐变/丰富、像素/玻璃/霓虹/3D 等）、置信度、主色与灰区标记；灰区或选中项可点「✨ AI 精分」调用本地 Z-AgentHub 视觉 LLM 做精细语义分类（subject/tags/style/confidence/reason），失败时保留算法结果。结果缓存并在卡片第三行与检查器中展示；CLI `classify` 与 MCP `iconstudio_classify` 同步提供。
 - **AI 生成图标（v2.2 核心新增）**：通过本地 zSD Studio HTTP API 生成图标。提示词强制纯黑背景 `#000000`、单体居中、无文字/阴影/发光/边框；默认模型 `z-image-turbo`（真实 GPU 实测纯黑底最稳），512×512、8 步、CFG 1.0；生成后自动色键转透明（默认边缘连通模式保护内部暗色，柔边还原 + 去黑边），可定尺 256/128/64。支持后台线程异步生成、错误码反馈、保留黑底母版。
 - **黑底转透明工具**：`chroma-key` / MCP `iconstudio_chroma_key` / 主界面「◧ 黑底转透明」，支持全局或边缘连通模式、容差/柔边/颜色去污。
 - **图像编辑器**：缩放（双线性）、裁剪、旋转 90°、水平/垂直翻转、亮度/对比度、灰度、8 步撤销、重置、另存为 PNG/JPG/BMP/TGA/TIFF/ICO。
@@ -24,7 +25,7 @@ Z-IconStudio 是面向 Z 系 APP / UI 开发的**图标编辑器 · 图标·图�
   - **PaintFE-LF 精修**：宿主返回协议，精修结果自动另存新文件，取消不改原图；适合对 AI 生成或现有图标继续深度精修。
   - **Z-Shotcut-LF 视频剪辑**：独立桥接程序 `ziconstudio-shotcut-bridge.exe` 调 LingoFuse 客户端，剪辑导出新 MP4/MLT 且保留原视频。
   - **Z-MediaStudio 播放**：双击视频或点播放按钮，以 `--play=<绝对路径>` 拉起播放器。
-- **CLI 22 命令 + MCP 22 工具**：全部输出 UTF-8 JSON，与 GUI 共享 `Z.IconStudio.Imaging` / `Z.IconStudio.SDStudio` / `Z.IconStudio.Service` 服务层；新增 `sd-status`、`sd-generate-icon`、`chroma-key` 及 3 个对应 MCP 工具。
+- **CLI 23 命令 + MCP 23 工具**：全部输出 UTF-8 JSON，与 GUI 共享 `Z.IconStudio.Imaging` / `Z.IconStudio.SDStudio` / `Z.IconStudio.Classify` / `Z.IconStudio.Service` 服务层；新增 `classify` 及对应 MCP 工具 `iconstudio_classify`。
 
 ## 明确不做
 
@@ -37,8 +38,9 @@ Z-IconStudio 是面向 Z 系 APP / UI 开发的**图标编辑器 · 图标·图�
 ## 验收口径
 
 - 全量构建 4 个工程通过（UI / CLI / MCP / Shotcut 桥接）。
-- CLI selfcheck 包含能力/目录/扫描/图像 PNG-ICO 管线/集成状态契约/zSD 契约/色键契约共 7 项；冒烟 **61 项 PASS**（含假 zSD HTTP 成功/鉴权 401/带 token/失败 job/服务不可用、提示词与请求体校验、色键 global/edge 像素 alpha 校验、拒绝非 PNG、MCP 22 工具及缩略图缓存失效/卡片缩放适配 2 项契约）。
+- CLI selfcheck 包含能力/目录/扫描/图像 PNG-ICO 管线/集成状态契约/zSD 契约/色键契约/图标分类规则契约共 8 项；冒烟 **64 项 PASS**（含假 zSD HTTP 成功/鉴权 401/带 token/失败 job/服务不可用、提示词与请求体校验、色键 global/edge 像素 alpha 校验、拒绝非 PNG、MCP 23 工具、分类 CLI 目录/单图与 MCP 分类、缩略图缓存失效/卡片缩放适配 2 项契约）。
+- 分类跨平台：核心库 `Z.Learn.IconClassify.pas` 在 Windows FPC 3.2.2、Windows Delphi 37.0、Linux FPC 3.2.2 x86_64 上真实编译通过并探针实测；无外部算法库依赖，只基于纯 Pascal 19 维视觉特征实现。
 - 真实 GPU 端到端（GPU / CUDA）：`z-image-turbo` 512×512 8 步生成纯黑底彩色机器人图标（约 11–21 秒，首次加载模型约 60–76 秒），`edge` 色键输出 256×256 透明 PNG，背景 corner alpha=0、深色面部 alpha=255；真实 GUI 自动化对话框生成并落盘成功。
-- 实机 **16 张**单窗口截图通过 P0（仅目标窗口客户区、无桌面/任务栏/豆包/系统信息）。
-- 打包 `Z-IconStudio-2.2.3-win64.zip`（4 个 exe + 4 个 LingoFuse DLL + 视频样例 + 测试夹具 + 16 张截图），双平台 Release、Z-UpdateCenter 索引与 zpascal.net 透明推送闭环。
+- 实机 **20 张**单窗口截图通过 P0（仅目标窗口客户区、无桌面/任务栏/豆包/系统信息）；分类新增 17–20 四张（浅色 AI 精分成功、深色 AI 精分成功、1600×900 宽屏、最小窗口约束）。
+- 打包 `Z-IconStudio-2.3.0-win64.zip`（4 个 exe + 4 个 LingoFuse DLL + 视频样例 + 测试夹具 + 分类核心库 + 20 张截图），双平台 Release、Z-UpdateCenter 索引与 zpascal.net 透明推送闭环。
 - 已知边界：本机无 shotcut.exe，真实剪辑链路未端到端实测；真实 PaintFE 交互未自动化；Z-MediaStudio 3.1.0 官方发布版尚无 `--play`，本仓库相关说明以源码改动为准；zSD Studio 为外部依赖，发布包不内嵌其 exe 与模型权重；默认模型 `z-image-turbo` 的纯黑背景遵循度最佳，`sd-turbo` 等模型不保证严格纯黑底。

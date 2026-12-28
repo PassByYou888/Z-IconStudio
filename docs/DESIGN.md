@@ -1,8 +1,8 @@
-﻿# 设计说明 · Z-IconStudio 2.2.3
+﻿# 设计说明 · Z-IconStudio 2.3.0
 
 ## 分层架构
 
-- `src/Z.IconStudio.Types.pas`：版本常量 `2.2.3`、内置 20 图标目录、JSON 转义。
+- `src/Z.IconStudio.Types.pas`：版本常量 `2.3.0`、内置 20 图标目录、JSON 转义。
 - `src/Z.IconStudio.Imaging.pas`：纯 FCL `FPImage` 图像核心，不依赖 LCL，被 GUI / CLI / MCP 共享。
   - 内存模型 `TRgbaImage`（RGBA 顶向下）；ICO 自研解析（PNG 帧 + 32/24/8/4/1bpp BMP DIB + AND mask）与编码（≤128 用 32bpp BMP DIB，256 用 PNG 压缩层）。
   - 读取：ICO/PNG/JPG/JPEG/BMP/GIF/TGA/TIFF；写出：ICO/PNG/JPG/BMP/TGA/TIFF。
@@ -20,16 +20,18 @@
   - `RunShotcutEdit`：优先调用同目录 `ziconstudio-shotcut-bridge.exe`，解析桥接 stdout JSON（自动剥离 LingoFuse 日志前缀）；缺少 bridge / LingoFuse DLL / shotcut.exe 时返回结构化错误。
   - `LaunchMediaStudio`：以 `--play=<绝对路径>` 启动 Z-MediaStudio。
   - JSON 输出：`IntegrationsJSON`（含 `sdstudio` 探活块）、`PaintFEResultJSON`、`ShotcutResultJSON`、`PlayVideoJSON`。
-- `src/Z.IconStudio.Service.pas`：CLI/MCP 共用目录与能力服务（capabilities/list/search/scan/inspect/export/selfcheck/integrations/paintfe-edit/shotcut-edit/play-video/sd-status/sd-generate-icon/chroma-key）；扫描结果补充 width/height/layers/hasAlpha/kind/description/roles；视频 `kind:"video"`；selfcheck 7 项。
+- `src/Z.IconStudio.Classify.pas`（v2.3 新增，纯 FCL + `fpjson`）：图标/小图分类服务层。解码位图 → 调用 `Z.Learn.IconClassify` 提 19 维特征并规则/最近原型分类 → 写分类缓存（绝对路径 + 大小 + mtime 指纹）→ 可选调用 Z-AgentHub OpenAI 兼容视觉接口做 LLM 精分（默认 `http://127.0.0.1:19100/v1/chat/completions`、`local/qwen3-vl-4b-instruct`；图片 128×128 等比放在中性灰底转 PNG data URL；算法初判写入提示词；失败返回 `aiError` 并保留算法结果）；提供单文件/目录 JSON、缓存读取/写入、JSON 构造与 `ClassifySelfcheckJSON`。
+- `src/Z.Learn.IconClassify.pas`（v2.3 新增，可移植核心库）：纯 Pascal、无 CoreLibrary/ALGLIB 依赖；输入紧凑 RGBA 位图，输出 19 维特征（宽高比、透明/半透明占比、bbox/content fill、中心偏移、饱和度均值/标准差、明度均值、单色比例、色相/灰度熵、唯一色比例、边缘密度、梯度均值、平坦比例、高光/阴影比例、对称差异、主色 RGB）；规则分类角色 `ui_glyph` / `color_tile` / `banner` / `photo` / `other`，风格 `line_art` / `flat_color` / `gradient_or_rich` / `glyph_multicolor` / `photo_banner` / `flat_banner` / `light_photo` / `dark_photo` / `unknown`，带标准化最近原型一致性校验与 `NeedLLM` 灰区（置信度 <0.86 或 kNN 分歧）。Windows FPC 3.2.2、Windows Delphi 37.0、Linux FPC 3.2.2 均编译通过。
+- `src/Z.IconStudio.Service.pas`：CLI/MCP 共用目录与能力服务（capabilities/list/search/scan/inspect/export/selfcheck/integrations/paintfe-edit/shotcut-edit/play-video/sd-status/sd-generate-icon/chroma-key/classify）；扫描结果补充 width/height/layers/hasAlpha/kind/description/roles；视频 `kind:"video"`；selfcheck 8 项（含 `icon_classification_rules`）。
 - `src/integrations/`：自 Z-Snap 同步的对接单元（`PaintFE.Editor.Host.pas`、`Shotcut.Video.Host.pas`、`Z.Shotcut.LF.Client.pas`、`lingofuse_import.pas`、`lingofuse_helper.pas`）。
 - `tools/ziconstudio-shotcut-bridge.lpr`：独立辅助 exe，承载 `Z.Shotcut.LF.Client` + LingoFuse 运行时，stdout 输出单行 JSON；避免主程序/CLI/MCP 静态依赖 LingoFuse DLL。
 - `src/Z.IconStudio.UiRender.pas`：RGBA → 32 位 TBitmap 的 alpha 混合渲染器，GUI 缩略图与预览共用。
-- `src/Z.IconStudio.Form.pas` + `.lfm`：主工作台（目录浏览、网格、检查器、两列 6 行操作按钮、视频资源入口、黑底转透明、AI 生成图标入口）。
+- `src/Z.IconStudio.Form.pas` + `.lfm`：主工作台（目录浏览、网格、检查器、两列 7 行 14 操作按钮、视频资源入口、黑底转透明、AI 生成图标入口、智能分类与 AI 精分按钮）。
 - `src/Z.IconStudio.AiIconDialog.pas` + `.lfm`（v2.2 新增）：AI 生成图标模态对话框（860×640，正文 ≥12pt），后台线程调用 `SDGenerateIconJSON` 并 `Synchronize` 回主线程。
 - `src/Z.IconStudio.FormatConvertForm.pas` + `.lfm`（v2.2.3 新增）：独立格式转换模态对话框（1040×760，`bsDialog`），转出/转入方向、`TCheckListBox` 批量源文件、目标格式与 JPG 质量、输出目录、批量转换与结果日志；入口在主窗体「⇄ 格式转换…」。
 - `src/Z.IconStudio.ImageEditor.pas` + `.lfm`：图像编辑器模态窗体。
 - `src/Z.IconStudio.IcoCompiler.pas` + `.lfm`：ICO 编译器模态窗体。
-- `cli/ziconstudio-cli.lpr`：22 命令；`mcp/ziconstudio-mcp.lpr`：22 个 MCP 工具。
+- `cli/ziconstudio-cli.lpr`：23 命令（含 `classify`）；`mcp/ziconstudio-mcp.lpr`：23 个 MCP 工具（含 `iconstudio_classify`）。
 - `pmmake.pms`：`ZIconStudioCli`、`ZIconStudioMcp`、`ZIconStudioShotcutBridge`、`ZIconStudioUI` 四工程。
 
 ## 进程与文件结构
@@ -51,4 +53,6 @@
 - ICO 256 用 PNG 压缩层、其余 BMP DIB → 兼容 Windows 资源管理器与常见解析器（Pillow 实测 7 图层）。
 - 格式转换做成固定尺寸 `bsDialog` 模态对话框而非临时保存对话框 → 明确方向/目标/批量勾选与结果日志；`TCheckListBox.ItemHeight` 在当前 LCL/Win32 会在创建句柄后被重置为 20px（实际绘制 30px），因此在 `FormShow` 句柄就绪后重新设置 30px，避免点击命中行与可见行错位；同名输出自动追加 `_converted`，绝不覆盖源文件。
 - 缩略图懒加载并缓存为 TBitmap，主题切换时释放重建，保证透明像素背景与主题一致。
+- 分类采用“快算法先行 + LLM 精分兜底”：纯算法在毫秒级完成全目录初筛，只有灰区/不确定项或用户主动点击「✨ AI 精分」时才请求本地视觉 LLM；LLM 不可达或失败绝不丢弃算法结果，缓存按文件大小与修改时间失效，避免重复推理。
+- 分类核心库保持纯 Pascal 零依赖（只参考开放 CVTool 特征生态与纯 Pascal 19 维特征实现，不依赖任何外部算法库），便于 Windows/Linux 双平台与 FPC/Delphi 双编译器复用。
 - 视频只做资源登记、检查、播放与剪辑入口，不在 IconStudio 内重复实现编解码器。

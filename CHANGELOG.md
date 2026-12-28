@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.3.0 (2026-12-28)
+
+- 新增“纯算法快速分类 + 本地 LLM 精细分类兜底”的图标/小图自动分类能力：
+  - 可移植核心库 `Z.Learn.IconClassify.pas`（仓库内 `src\Z.Learn.IconClassify.pas`）：纯 Pascal，无 CoreLibrary/ALGLIB 依赖；19 维视觉特征（宽高比、透明/半透明占比、内容边界与填充率、中心偏移、饱和度均值/标准差、明度均值、单色比例、色相/灰度熵、唯一色比例、边缘密度、梯度均值、平坦比例、高光/阴影比例、对称差异、主色 RGB），规则分类 + 标准化最近原型 kNN 一致性校验；输出 `ui_glyph` / `color_tile` / `banner` / `photo` 等角色与 `line_art` / `flat_color` / `gradient_or_rich` / `glyph_multicolor` / `photo_banner` / `flat_banner` / `light_photo` / `dark_photo` 等风格、置信度、主色与 `needLLM` 灰区标记。
+  - 服务层 `src\Z.IconStudio.Classify.pas`：图像解码、特征提取、分类缓存（按展开后的绝对路径 + 文件大小 + 修改时间作指纹）、目录批量、单图/目录 JSON；`Z.IconStudio.Imaging.pas` 新增 `RgbaToPngBytes` 供 LLM 请求编码 PNG。
+  - 本地 LLM 兜底接入 Z-AgentHub OpenAI 兼容视觉接口：默认 `http://127.0.0.1:19100/v1/chat/completions`，默认模型 `local/qwen3-vl-4b-instruct`；请求将 128×128 等比适配的图片以 PNG data URL 送入，提示词要求只返回 JSON（role/style/subject/tags/confidence/reason）；算法初判写入提示词，算法判 banner 时保留横幅技术角色；失败返回 `aiError` 并保留算法结果；支持 `ZICONSTUDIO_AGENTHUB_URL`/`ZAGENTHUB_URL`（基础地址）、`ZICONSTUDIO_VISION_MODEL`/`ZAGENTHUB_VISION_MODEL`、`ZICONSTUDIO_AGENTHUB_TOKEN`/`ZAGENTHUB_TOKEN` 覆盖。
+  - CLI 新增 `classify`（文件/目录、`--deep`/`--ai`、`--mode=gray|all`、`--out=<file>`）；MCP 新增 `iconstudio_classify`；`capabilities` 更新为 23 命令 / 23 工具；`selfcheck` 新增 `icon_classification_rules` 检查项，共 8 项。
+  - GUI 主窗体新增「▦ 智能分类」与「✨ AI 精分」按钮：`BtnClassifyClick` 批量算法分类并写缓存，`BtnAiClassifyClick` 对当前选中位图调用本地 LLM 精分（20 秒超时，失败保留算法结果并状态栏提示）；资源卡片第三行显示角色/风格/置信度与 AI 标记；检查器摘要显示分类信息。
+- 跨平台双编译器：分类核心库在 Windows FPC 3.2.2、Windows Delphi 37.0、Linux FPC 3.2.2 x86_64 上均真实编译通过，探针实测输出分类结果；未新增任何 CoreLibrary/ALGLIB 依赖。
+- 实机验收：AI 精分成功、AgentHub 不可达失败兜底、浅/深主题、1600×900 宽屏、最小窗口布局均通过；新增截图 `17_classify_ai_light.png`、`18_classify_ai_dark.png`、`19_classify_wide_dark.png`、`20_classify_min_dark.png`，共 20 张单窗口截图。
+- 冒烟测试扩为 **64 项全部 PASS**（新增 CLI 目录/单图 classify 与 MCP `iconstudio_classify` 3 项，并更新版本/计数断言）；版本号升级为 v2.3.0。
+
 ## v2.2.3 (2026-12-28)
 
 - 修复主工作台资源列表卡片图标溢出的核心缺陷：切换缩略图档位（96 → 128 → 64 → 96 px）时 `FThumbs` 缓存未随 `PreviewBox` 失效，缩回小档位后仍按旧的大尺寸位图绘制，导致图标越出卡片预览框并压到卡片边缘/文字区。现 `BtnCycleSizeClick` 在切换档位后先 `FreeThumbs` 并重建缓存数组，再重排网格，每档都按新 `PreviewBox` 重新生成缩略图。
