@@ -1,4 +1,4 @@
-# 产品定义 · Z-IconStudio 2.2
+# 产品定义 · Z-IconStudio 2.2.2
 
 ## 一句话定义
 
@@ -10,7 +10,7 @@ Z-IconStudio 是面向 Z 系 APP / UI 开发的**图标编辑器 · 图标·图�
 - UI 工程师：需要快速在真实素材目录里按格式、分组、关键词定位图标/图像/视频，查看尺寸、透明通道、图层或视频属性，并一键交给精修或剪辑工具。
 - Agent / 自动化脚本：需要批量转换、编译 ICO、AI 生成透明图标、黑底转透明、读取图像元数据、调用外部编辑器精修/剪辑/播放，不想安装庞大的额外依赖，也不使用豆包图像模型。
 
-## 核心能力（v2.2.1）
+## 核心能力（v2.2.2）
 
 - **目录浏览**：`--path` / `--file` / 打开目录 / 刷新；扫描 16 类扩展名（9 类图标/图像含 SVG 元数据 + 7 类视频 MP4/M4V/MKV/MOV/AVI/WEBM/WMV），最多 2000 个、递归 8 层，按子目录自动分组。
 - **专业工作台 UI**：轻量浅色 / 深色双主题、目录分组侧栏、真实缩略图网格（64/96/128 px，视频卡显示 ▶ 占位）、检查器、收藏、搜索、格式筛选、4 种排序、空态引导；操作区两列 6 行 12 按钮。
@@ -18,7 +18,7 @@ Z-IconStudio 是面向 Z 系 APP / UI 开发的**图标编辑器 · 图标·图�
 - **黑底转透明工具**：`chroma-key` / MCP `iconstudio_chroma_key` / 主界面「◧ 黑底转透明」，支持全局或边缘连通模式、容差/柔边/颜色去污。
 - **图像编辑器**：缩放（双线性）、裁剪、旋转 90°、水平/垂直翻转、亮度/对比度、灰度、8 步撤销、重置、另存为 PNG/JPG/BMP/TGA/TIFF/ICO。
 - **ICO 编译器**：勾选 16/24/32/48/64/128/256，fit / stretch / crop 三种非正方形适配；输出标准多图层 ICO；支持 ICO 图层一键提取 PNG。
-- **格式转换与批量**：单张转换（可选 JPG 质量与最大宽高）、整目录递归批量转换（自动跳过视频）、图标集（ICO + 16…512 PNG）。
+- **格式转换与批量**：独立模态对话框 `TFormatConvertForm`（`Z.IconStudio.FormatConvertForm.lfm/.pas`，1040×760 `bsDialog`）支持转出/转入双方向、目标格式/质量、复选框批量源文件、添加文件/目录、全选/全不选、输出目录浏览、同名自动 `_converted` 不覆盖、逐条结果与统计；转换完成后主界面自动刷新并定位输出。另有 CLI 单张转换（JPG 质量与最大宽高）与整目录递归批量转换（自动跳过视频）、图标集（ICO + 16…512 PNG）。
 - **Z 系双编辑体系与工具体系联动**：
   - **zSD Studio AI 生图**：`Z.IconStudio.SDStudio.pas` 纯 FCL 实现 HTTP 异步任务、轮询、下载、自动拉起 `zSDStudio.exe --api-only` 与模型目录探测；Windows 下用 `CreateProcessW` 脱离启动，不阻塞调用方管道。
   - **PaintFE-LF 精修**：宿主返回协议，精修结果自动另存新文件，取消不改原图；适合对 AI 生成或现有图标继续深度精修。
@@ -37,8 +37,8 @@ Z-IconStudio 是面向 Z 系 APP / UI 开发的**图标编辑器 · 图标·图�
 ## 验收口径
 
 - 全量构建 4 个工程通过（UI / CLI / MCP / Shotcut 桥接）。
-- CLI selfcheck 包含能力/目录/扫描/图像 PNG-ICO 管线/集成状态契约/zSD 契约/色键契约共 7 项；冒烟 **57 项 PASS**（含假 zSD HTTP 成功/鉴权 401/带 token/失败 job/服务不可用、提示词与请求体校验、色键 global/edge 像素 alpha 校验、拒绝非 PNG、MCP 22 工具及 3 个新工具）。
+- CLI selfcheck 包含能力/目录/扫描/图像 PNG-ICO 管线/集成状态契约/zSD 契约/色键契约共 7 项；冒烟 **59 项 PASS**（含假 zSD HTTP 成功/鉴权 401/带 token/失败 job/服务不可用、提示词与请求体校验、色键 global/edge 像素 alpha 校验、拒绝非 PNG、MCP 22 工具及 3 个新工具）。
 - 真实 GPU 端到端（GPU / CUDA）：`z-image-turbo` 512×512 8 步生成纯黑底彩色机器人图标（约 11–21 秒，首次加载模型约 60–76 秒），`edge` 色键输出 256×256 透明 PNG，背景 corner alpha=0、深色面部 alpha=255；真实 GUI 自动化对话框生成并落盘成功。
-- 实机 **14 张**单窗口截图通过 P0（仅目标窗口客户区、无桌面/任务栏/豆包/系统信息）。
-- 打包 `Z-IconStudio-2.2.1-win64.zip`（4 个 exe + 4 个 LingoFuse DLL + 视频样例 + 测试夹具 + 14 张截图），双平台 Release、Z-UpdateCenter 索引与 zpascal.net 透明推送闭环。
+- 实机 **16 张**单窗口截图通过 P0（仅目标窗口客户区、无桌面/任务栏/豆包/系统信息）。
+- 打包 `Z-IconStudio-2.2.2-win64.zip`（4 个 exe + 4 个 LingoFuse DLL + 视频样例 + 测试夹具 + 16 张截图），双平台 Release、Z-UpdateCenter 索引与 zpascal.net 透明推送闭环。
 - 已知边界：本机无 shotcut.exe，真实剪辑链路未端到端实测；真实 PaintFE 交互未自动化；Z-MediaStudio 3.1.0 官方发布版尚无 `--play`，本仓库相关说明以源码改动为准；zSD Studio 为外部依赖，发布包不内嵌其 exe 与模型权重；默认模型 `z-image-turbo` 的纯黑背景遵循度最佳，`sd-turbo` 等模型不保证严格纯黑底。

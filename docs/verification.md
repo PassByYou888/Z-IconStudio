@@ -1,3 +1,25 @@
+# 验证记录 · Z-IconStudio 2.2.2（2026-12-28）
+
+## 构建与冒烟
+
+- `pmmake.exe pmmake.pms --build --rebuild`：`projects=4 failed=0 warnings=0` / `builds=4 buildfailed=0`（Release，Windows x64）。
+- `scripts/smoke_test.ps1`：**59 项全部 PASS**（`ALL SMOKE TESTS PASS`），CLI/MCP 仍为 22 命令 / 22 工具，`capabilities` 版本 2.2.2；新增 2 项格式转换独立 `.lfm + .pas` 窗体与主界面入口/输出定位契约检查。
+- `scripts/capture_screenshots.ps1`：**16 张** P0 单窗口截图全部重拍成功（新增 `15_format_convert_light.png`、`16_format_convert_dark.png`）。
+
+## 格式转换独立对话框实机验证（Win32 探针 + 真实鼠标点击）
+
+- 窗体与工艺：`src/Z.IconStudio.FormatConvertForm.lfm/.pas` 成对，1040×760、`BorderStyle=bsDialog`、`Position=poMainFormCenter`、Min 980×740；全部控件在设计文件声明，`FormShow` 与 `OnResize` 走 `LayoutResponsive`；主窗按钮改为「⇄ 格式转换…」，`--scenario=14/15` 自动打开。
+- 关键缺陷定位与修复：Win32 `LB_GETITEMHEIGHT` 实测底层列表项高度为 20px 而复选框按约 30px 绘制，导致点击坐标对应索引漂移（点击第 2 行附近命中第 3 行）；在 `FormShow` 句柄就绪后重设 `CheckListSources.ItemHeight := 30`，复测 `LB_ITEMFROMPOINT` 在 y=140/169/196/224/252 依次返回索引 0/1/2/3/4，真实点击第 2、4 行后计数由 1 变 3 且勾选行与鼠标位置一致。
+- 交互逐项点击：多选勾选、转出/转入单选切换（目标列表重建为转入 PNG/ICO）、ICO 目标「16–256 七层」提示自动换行完整显示、JPG 目标下质量下拉启用并切到 82·均衡、全选（31/31 且底栏「已全选 31 项」）、全不选（0/31 与摘要空态提示）、「开始转换」无勾选保护（底栏「请至少勾选一个源文件后再开始转换」）、输出目录清空保护（底栏「请先填写或浏览选择输出目录」）。
+- 辅助对话框：`＋ 添加文件…` 打开标题「添加要转换的图片文件（可多选）」，写入外部 PNG 路径并点打开后计数 1/31 → 2/32、底栏「已添加 1 个文件，当前共 32 项」；`📁 添加目录…` 以临时目录为输出目录打开标题「选择要批量加入的图片目录」，点「选择文件夹」后计数变为 2/32、底栏「已从目录添加 1 个栅格图片」；`浏览…` 打开标题「选择输出目录」，改写为 `<临时目录>\fmt_dirextra` 后输入框、摘要与底栏「输出目录已更改为：<临时目录>」同步更新；三个原生对话框打开与 ESC 取消均正常。
+- 批量转换实测：
+  - 转出 PNG（3 个源文件）首次成功 3/3，输出 `zecloud.png`、`zecloud_64.png`、`legacy-tiff.png`；直接在原输出目录再次转换生成 `*_converted.png` 3 个，源文件未改动。
+  - 转出 JPG（质量 82，4 个源文件 legacy-tiff.png / zecloud.png / zeditor.ico / zeditor.png）成功 4/4，输出 `legacy-tiff.jpg`、`zecloud.jpg`、`zeditor.jpg`、`zeditor_converted.jpg`（不同源文件同名基名自动避让），结果区逐条列出 ✓ 与「转换完成：成功 4，失败 0」。
+  - 转入 ICO（legacy-tga.tga / legacy-tiff.tiff / zecloud.png 3 项）成功 3/3，输出 3 个多尺寸 ICO（118–133 KB），对话框关闭后主界面自动载入输出目录并选中首个结果。
+- 关闭与定位：`--scenario=14` 点击「关闭」返回主界面，主界面检查器与状态栏显示输出目录 `<临时输出目录>\fmt_out4`（4 个资源）并选中 `legacy-tiff.jpg`；在主对话框按 ESC 同样关闭返回主界面。
+- 布局与主题目检：浅色/深色初始对话框、导入 ICO 提示两行、深色切换方向、转换结果与保护提示逐张截图确认无截断/重叠；修复目标格式提示 `Height=20` 截断为 `Height=34 + WordWrap`、下方设置区整体下移 6px 并压缩结果区、转换完成状态栏在 `UpdateSummary` 后回写、深色模式切换方向后重新 `ApplyTheme` 修复聚焦单选文字变黑问题。
+
+---
 # 验证记录 · Z-IconStudio 2.2.1（2026-12-28）
 
 ## 构建与冒烟

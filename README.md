@@ -1,4 +1,4 @@
-# Z-IconStudio 2.2
+# Z-IconStudio 2.2.2
 
 > **Z 系开源工具**：Pure Free Pascal（FPC 3.2.2）+ Lazarus/LCL 的**图标编辑器 · 图标/图像/视频工作台**。同一仓库交付 **桌面工作台 `ziconstudio.exe`**、**命令行 `ziconstudio-cli.exe`**、**标准 MCP stdio 服务 `ziconstudio-mcp.exe`** 与 **Shotcut 桥接 `ziconstudio-shotcut-bridge.exe`**。它用于 Z 系 APP / UI 开发中的图标创作、精修、浏览、常用格式图像编辑、多尺寸 ICO 编译与批量转换，并通过 LingoFuse 体系串联 **zSD Studio（SD.Cpp Studio / stable-diffusion.cpp）AI 生图**、PaintFE 精修、Z-Shotcut-LF 视频剪辑与 Z-MediaStudio 视频播放。
 
@@ -14,24 +14,25 @@
 - **AI 生成透明图标（v2.2 新增）**：点击「✨ AI 生成图标」，输入图标主题后由本地 **zSD Studio / SD.Cpp Studio**（`zSDStudio.exe`，stable-diffusion.cpp）出图。提示词自动强制纯黑背景 `#000000`、居中单体、高对比、无文字无阴影无外发光；推荐模型 `z-image-turbo`（实测纯黑背景最稳），生成后自动把纯黑/近黑背景 chroma key 转透明（默认边缘连通模式，保留内部暗色细节；柔边还原 + 去黑边），并可定尺 256/128/64 输出透明 PNG。**不使用豆包图像模型。**
 - **任意黑底图转透明**：右侧「◧ 黑底转透明」或 `chroma-key` 命令，支持全局/边缘两种色键模式、容差/柔边/颜色去污，输出 `_transparent.png` 不覆盖源图。
 - **不只图标，图片和视频都能处理**：读取 ICO / PNG / JPG / JPEG / BMP / GIF / TGA / TIFF（SVG 登记元数据）；写出 ICO / PNG / JPG / BMP / TGA / TIFF；登记 MP4 / M4V / MKV / MOV / AVI / WEBM / WMV 视频资源并接入播放/剪辑入口。内置图像编辑器支持缩放、裁剪、旋转 90°、水平/垂直翻转、亮度/对比度、灰度、撤销/重置与另存为。
-- **把图标当产品资产处理**：多尺寸 ICO 编译器可勾选 16/24/32/48/64/128/256 px，支持 fit / stretch / crop 三种适配；ICO 图层可一键提取为 PNG；支持单张格式转换和整目录批量转换（自动跳过视频）。
+- **把图标当产品资产处理**：多尺寸 ICO 编译器可勾选 16/24/32/48/64/128/256 px，支持 fit / stretch / crop 三种适配；ICO 图层可一键提取为 PNG；独立的「格式转换…」批量对话框支持转出/转入两个方向与整目录批量转换（自动跳过视频）。
 - **融入 Z 系工具体系**：
   - **zSD Studio AI 生图**：HTTP API `http://127.0.0.1:8795`（异步任务、轮询、下载），未运行时可自动拉起 `zSDStudio.exe --api-only`。
   - **PaintFE-LF 精修**：按宿主返回协议调用 PaintFE 深度编辑位图，结果另存 `<stem>_paintfe_<时间戳>.png`，取消不改原图。
   - **Z-Shotcut-LF 剪辑**：经独立 LingoFuse 桥接程序剪辑视频，导出 `<stem>_shotcut_<时间戳>.mp4/.mlt`，原视频保留。
   - **Z-MediaStudio 播放**：双击视频或点播放，以 `--play=<绝对路径>` 启动 Z-MediaStudio（需 3.1.x 带 `--play` 的版本）。
 - **给 Agent 与脚本用**：CLI 22 个命令全部输出 UTF-8 JSON；MCP stdio 提供 22 个工具，全部能力共享同一服务层。
-- **工具流交付**：包含 LCL 工作台、CLI、MCP、Shotcut 桥接、31 个样例图标/图像、2 个样例视频、14 张实机截图、假 zSD 服务测试夹具、发布包与 Z-UpdateCenter 更新索引。
+- **工具流交付**：包含 LCL 工作台、CLI、MCP、Shotcut 桥接、31 个样例图标/图像、2 个样例视频、16 张实机截图、假 zSD 服务测试夹具、发布包与 Z-UpdateCenter 更新索引。
 
 ## 桌面工作台
 
 启动 `ziconstudio.exe` 进入图标编辑器 · 图标·图像·视频工作台：
 
-- **启动参数**：`--path=<目录>` / `--path <目录>` 直接浏览目录；`--file=<文件>` 打开目录并选中文件；`--theme=light|dark`；`--scenario=0..13`（演示/截图状态，8=打开图像编辑器，9=打开 ICO 编译器，10/11=视频工作台浅/深色，12/13=AI 生成图标对话框浅/深色）。
+- **启动参数**：`--path=<目录>` / `--path <目录>` 直接浏览目录；`--file=<文件>` 打开目录并选中文件；`--theme=light|dark`；`--scenario=0..15`（演示/截图状态，8=打开图像编辑器，9=打开 ICO 编译器，10/11=视频工作台浅/深色，12/13=AI 生成图标对话框浅/深色，14/15=格式转换对话框浅/深色）。
 - **目录与分组**：左侧「目录与分组」列出「全部 / ★ 收藏 / 子目录分组」，点击切换；顶部「打开目录」「刷新」重新扫描。
 - **筛选与排序**：搜索框、格式下拉（ICO/PNG/JPG/BMP/GIF/TGA/TIFF/SVG/MP4/MKV/MOV/AVI/WEBM/WMV）、仅看收藏、排序（默认/名称 A→Z/名称 Z→A/大小从大到小）、清空筛选、深色/浅色切换。
 - **检查器**：位图显示格式、类型、尺寸、字节大小、透明通道，ICO 显示图层数；视频显示格式、类型、大小、播放与剪辑归属，并禁用图像类按钮、启用 Shotcut 剪辑/MediaStudio 播放。
-- **操作按钮（两列 6 行 12 个）**：图像编辑器、编译 ICO、提取 ICO 图层、格式转换、PaintFE 精修、Shotcut 剪辑、MediaStudio 播放、缩略图尺寸（64/96/128 px）、收藏资源、复制路径、**✨ AI 生成图标**、**◧ 黑底转透明**（分两列排列，AI 按钮常驻可用，黑底转透明仅对位图启用）。
+- **操作按钮（两列 6 行 12 个）**：图像编辑器、编译 ICO、提取 ICO 图层、格式转换…、PaintFE 精修、Shotcut 剪辑、MediaStudio 播放、缩略图尺寸（64/96/128 px）、收藏资源、复制路径、**✨ AI 生成图标**、**◧ 黑底转透明**（分两列排列，AI 按钮常驻可用，黑底转透明仅对位图启用）。
+- **格式转换对话框**（`Z.IconStudio.FormatConvertForm.lfm + .pas` 成对，1040×760 `bsDialog` 居中模态）：左侧 `TCheckListBox` 勾选源文件，默认载入当前目录栅格图片，可「＋ 添加文件…（多选）」「添加目录…（递归扫描）」「全选 / 全不选」；右侧先明确「转出：源文件 → 其他格式」或「转入：外部/其他格式 → 工作台输入格式（PNG / ICO）」并选择目标格式（PNG / JPG / BMP / TGA / TIFF / ICO，JPG 可设 70/82/92 质量），输出目录可手填或浏览；按勾选项批量转换，自动创建输出目录，同名/同路径自动追加 `_converted` 与序号，不覆盖源文件；结果逐条写入只读日志并显示成功/失败统计，关闭后主界面自动刷新并定位输出目录结果；支持 ESC 关闭。
 - **AI 生成图标对话框**（`.lfm + .pas` 成对）：图标主题、风格（扁平高对比/玻璃/霓虹/3D）、模型（默认 `z-image-turbo`）、尺寸（默认 512×512）、步数（默认 8）、CFG（1.0）、种子（-1 随机）、自动纯黑底→透明（默认勾选）、色键容差 16、柔边 48、色键模式（默认边缘连通/护内部暗色）、成品尺寸（默认 256×256）、边缘去黑边、保留黑底母版；生成在后台线程执行，主线程 `Synchronize` 回填状态，完成后自动返回工作台并选中新图标。
 - **快捷键**：单击选择、双击图片编辑/双击视频播放；`F` 收藏、`C` 复制路径、`Enter` 编辑、`F1` 帮助。
 
@@ -42,6 +43,8 @@
 - AI 真实生成结果：![AI 成功](assets/screenshots/13_ai_success_light.png)
 - 视频工作台：![视频工作台](assets/screenshots/09_video_light.png)
 - ICO 编译：![ICO 编译](assets/screenshots/06_ico_compiler_light.png)
+- 格式转换对话框：![格式转换](assets/screenshots/15_format_convert_light.png)
+
 
 ## 命令行快速开始
 
@@ -129,7 +132,7 @@ pmmake pmmake.pms --build
 
 冒烟测试会使用 `tests/fake_zsd_server.py` 与 `tests/fixtures/raw_black_icon.png` 启动本地假 zSD HTTP 服务，验证图标提示词、纯黑底转透明、鉴权、失败处理与 MCP 工具链，不需要真实 GPU。
 
-打包：`.\scripts\package.ps1`（产出 `release/dist/Z-IconStudio-2.2.1-win64.zip`）。
+打包：`.\scripts\package.ps1`（产出 `release/dist/Z-IconStudio-2.2.2-win64.zip`）。
 
 ## 文档索引
 
@@ -145,9 +148,9 @@ pmmake pmmake.pms --build
 
 ## 版本与更新
 
-- 当前版本：v2.2.1（2026-12-28）
+- 当前版本：v2.2.2（2026-12-28）
 - 已接入 Z 系统一更新系统（Z-UpdateCenter），工具 ID：`z-iconstudio`
-- 更新包命名：`Z-IconStudio-2.2.1-win64.zip`
+- 更新包命名：`Z-IconStudio-2.2.2-win64.zip`
 
 ## 许可
 
