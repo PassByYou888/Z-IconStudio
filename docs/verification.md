@@ -15,6 +15,15 @@
 - GUI 实机点击与截图：启动 `bin\ziconstudio.exe`，真实点击「▦ 智能分类」状态栏显示已分类 31 个、灰区 1 个、失败 0 个；真实点击「✨ AI 精分」成功并在卡片第三行显示 `横向 · 渐变背景 · 95% AI`；浅色/深色主题、1600×900 宽屏、最小窗口 1216×819 均检查无溢出，保存新截图 `17_classify_ai_light.png`、`18_classify_ai_dark.png`、`19_classify_wide_dark.png`、`20_classify_min_dark.png`（共 20 张）。
 - 依赖边界：无外部算法库依赖，仅基于纯 Pascal 19 维特征实现；分类核心库无 CoreLibrary 依赖。
 
+### 本地 LLM 分类全量复测（2026-12-29）
+
+- 环境：本地 Z-AgentHub GPU 后端启用，视觉模型 `qwen3-vl-4b-instruct` 与 SD.cpp 图像后端均就绪；测试仅调用本地推理服务，不调用云端模型。
+- 单图精分（`classify banner-gradient.jpg --deep --mode=all`）：返回 `exit=0`，端到端约 1.21 秒（内部 `elapsedMs=1109`），`aiApplied=true`、`aiError=""`；结果 `role=banner`、`style=photo_banner`、`subject=渐变背景`、`tags=渐变,线条,背景,抽象`、`source=llm-qwen3vl`、`confidence=0.95`、`reason=宽幅渐变背景带虚线`。
+- 全量 LLM 精分（31 个样例位图，覆盖 ICO/PNG/JPG/TGA/TIFF/BMP/GIF，`--deep --mode=all`）：`exit=0`，`total=31`、`algorithmClassified=31`、`grayZone=1`、`llmRefined=31`、`llmFailed=0`，`elapsedMs=30735`（约 30.7 秒，平均约 1 秒/图）；31 项 `source` 均为 `llm-qwen3vl`，主体示例：`zecloud.png → 云朵`、`zetimer.png → 播放按钮`、`home.png → 房屋`、`search.png → 放大镜`、`legacy-tiff.tiff → 下载图标`、`favorite.png → 五角星`、`zegallery.png → 照片图标`。
+- 灰区模式（`--deep --mode=gray`）：`exit=0`，总耗时约 1.6 秒；`total=31`、`grayZone=1`、`llmRefined=1`、`llmFailed=0`，仅 `banner-gradient.jpg` 触发 LLM，其余 30 项走纯算法。
+- GUI 实机复测：清空分类缓存后载入 31 个样例，真实点击「▦ 智能分类」→ 状态栏“智能分类完成：31 个已分类，灰区 1 个，失败 0 个”；点击「✨ AI 精分」作用于选中的 `legacy-tga` → “AI 精分完成：五角星 · 彩色图标 / 单色线稿 · 98% · AI 精分 · 应用图标,红色,白色,星形”；搜索并选中灰区横幅样本 `banner-gradient.jpg` 后再次点击「✨ AI 精分」→ “AI 精分完成：渐变背景 · 横幅/宽图 / 照片/渐变横幅 · 98% · AI 精分 · 渐变,线条,背景,抽象”。界面截图与 5 帧演示 GIF 已发布至项目页 <https://zpascal.net/project.html?id=z-iconstudio>。
+- 质量观察（非阻断）：31 项 `style` 均落到 `line_art`（提示词示例存在风格偏置）；个别同源大小图主体识别不一致（如 `bell.png` 与 `bell_64.png`、`zeditor.png` 与 `zeditor_64.png`、`settings*.png` 被识别为太阳图标）；后续可优化提示词与样本约束，并补充更大规模图标集和离线批处理基准。
+
 ---
 
 # 验证记录 · Z-IconStudio 2.2.3（2026-12-28）

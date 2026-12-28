@@ -40,6 +40,7 @@ Z-IconStudio 是面向 Z 系 APP / UI 开发的**图标编辑器 · 图标·图�
 - 全量构建 4 个工程通过（UI / CLI / MCP / Shotcut 桥接）。
 - CLI selfcheck 包含能力/目录/扫描/图像 PNG-ICO 管线/集成状态契约/zSD 契约/色键契约/图标分类规则契约共 8 项；冒烟 **64 项 PASS**（含假 zSD HTTP 成功/鉴权 401/带 token/失败 job/服务不可用、提示词与请求体校验、色键 global/edge 像素 alpha 校验、拒绝非 PNG、MCP 23 工具、分类 CLI 目录/单图与 MCP 分类、缩略图缓存失效/卡片缩放适配 2 项契约）。
 - 分类跨平台：核心库 `Z.Learn.IconClassify.pas` 在 Windows FPC 3.2.2、Windows Delphi 37.0、Linux FPC 3.2.2 x86_64 上真实编译通过并探针实测；无外部算法库依赖，只基于纯 Pascal 19 维视觉特征实现。
+- 本地 LLM 分类实测：31 个样例位图全量 LLM 精分（`--deep --mode=all`）31/31 成功、失败 0、约 30.7 秒；默认灰区模式仅 1 项灰区触发 LLM、31 项约 1.6 秒；单图精分约 1.21 秒；GUI 真实点击与公开演示见 [verification](verification.md)。
 - 真实 GPU 端到端（GPU / CUDA）：`z-image-turbo` 512×512 8 步生成纯黑底彩色机器人图标（约 11–21 秒，首次加载模型约 60–76 秒），`edge` 色键输出 256×256 透明 PNG，背景 corner alpha=0、深色面部 alpha=255；真实 GUI 自动化对话框生成并落盘成功。
 - 实机 **20 张**单窗口截图通过 P0（仅目标窗口客户区、无桌面/任务栏/豆包/系统信息）；分类新增 17–20 四张（浅色 AI 精分成功、深色 AI 精分成功、1600×900 宽屏、最小窗口约束）。
 - 打包 `Z-IconStudio-2.3.0-win64.zip`（4 个 exe + 4 个 LingoFuse DLL + 视频样例 + 测试夹具 + 分类核心库 + 20 张截图），双平台 Release、Z-UpdateCenter 索引与 zpascal.net 透明推送闭环。
