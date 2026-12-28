@@ -4,7 +4,7 @@
 
 ## 基础与目录
 
-- `ziconstudio-cli capabilities --json`：版本 2.2.0、读写格式、扫描扩展名（16 个，含 7 种视频扩展名）、features、launchOptions、integrationEnv、cliCommands(22)、mcpTools(22)。
+- `ziconstudio-cli capabilities --json`：版本 2.2.1、读写格式、扫描扩展名（16 个，含 7 种视频扩展名）、features、launchOptions、integrationEnv、cliCommands(22)、mcpTools(22)。
 - `ziconstudio-cli list --category=导航 --format=SVG --json`：内置 20 图标筛选。
 - `ziconstudio-cli search arrow --json`：内置图标搜索。
 - `ziconstudio-cli scan <目录> --json`：递归扫描外部目录，返回 name/category/format/kind/width/height/bytes/description/path；视频返回 `kind:"video"`。

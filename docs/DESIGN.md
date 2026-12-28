@@ -2,7 +2,7 @@
 
 ## 分层架构
 
-- `src/Z.IconStudio.Types.pas`：版本常量 `2.2.0`、内置 20 图标目录、JSON 转义。
+- `src/Z.IconStudio.Types.pas`：版本常量 `2.2.1`、内置 20 图标目录、JSON 转义。
 - `src/Z.IconStudio.Imaging.pas`：纯 FCL `FPImage` 图像核心，不依赖 LCL，被 GUI / CLI / MCP 共享。
   - 内存模型 `TRgbaImage`（RGBA 顶向下）；ICO 自研解析（PNG 帧 + 32/24/8/4/1bpp BMP DIB + AND mask）与编码（≤128 用 32bpp BMP DIB，256 用 PNG 压缩层）。
   - 读取：ICO/PNG/JPG/JPEG/BMP/GIF/TGA/TIFF；写出：ICO/PNG/JPG/BMP/TGA/TIFF。

@@ -2,8 +2,8 @@
 
 ## 窗体清单
 
-- 主窗体 `TIconStudioForm`（`Z.IconStudio.Form.lfm/.pas`），1360×880，Min 1280×820，Microsoft YaHei。
-- 图像编辑器 `TImageEditorForm`（`Z.IconStudio.ImageEditor.lfm/.pas`），1080×760，Min 960×640。
+- 主窗体 `TIconStudioForm`（`Z.IconStudio.Form.lfm/.pas`），1360×880，Min 1200×780，Microsoft YaHei。
+- 图像编辑器 `TImageEditorForm`（`Z.IconStudio.ImageEditor.lfm/.pas`），1080×760，Min 960×680。
 - ICO 编译器 `TIcoCompilerForm`（`Z.IconStudio.IcoCompiler.lfm/.pas`），820×600，Min 760×520。
 - AI 生成图标 `TAiIconDialog`（`Z.IconStudio.AiIconDialog.lfm/.pas`，v2.2 新增），860×640，模态对话框，全部字体 `Font.Height=-16`（约 12pt）。
 
@@ -11,7 +11,7 @@
 
 ## 主窗体信息架构
 
-- 顶部标题栏 68px：标题「Z-IconStudio · 图标·图像·视频工作台」、副标题「图标·图像·视频工作台 · zSD Studio AI 生图（纯黑底→透明）· PaintFE 精修 · Shotcut 剪辑 · MediaStudio 播放」、版本徽标 v2.2.0。
+- 顶部标题栏 68px：标题「Z-IconStudio · 图标·图像·视频工作台」、副标题「图标·图像·视频工作台 · zSD Studio AI 生图（纯黑底→透明）· PaintFE 精修 · Shotcut 剪辑 · MediaStudio 播放」、版本徽标 v2.2.1。
 - 工具栏 60px：搜索框、格式下拉（全部/ICO/PNG/JPG/BMP/GIF/TGA/TIFF/SVG/MP4/MKV/MOV/AVI/WEBM/WMV）、打开目录…、刷新、仅看收藏、排序、清空筛选、深色/浅色切换、快捷键提示。
 - 左侧栏 260px：目录与分组列表（全部/★收藏/子目录）、资源概览（总数/显示/收藏/格式/排序）、当前浏览目录、操作说明（含 `--path` / `--file`、视频交付与 AI 生成图标说明）。
 - 中央 760px：标题「图标 / 图像 / 视频资源 · N 个」、4 列真实缩略图网格（TDrawGrid 自绘卡片，视频显示 ▶ 视频占位与「视频 · MP4」），空状态提示。
@@ -42,6 +42,15 @@
 - **MediaStudio 播放**：选中视频 → 右侧「▶ MediaStudio 播放」或双击视频 → 以 `--play=<绝对路径>` 启动 Z-MediaStudio。
 - 收藏/复制路径：右侧「☆ 收藏资源」/「⧉ 复制路径」或按 `F` / `C`；缩略图按钮在 64/96/128 px 间循环。
 - 视频检查器：图像类按钮（图像编辑器/编译 ICO/提取图层/格式转换/PaintFE/黑底转透明）自动禁用，仅保留 Shotcut 剪辑、MediaStudio 播放、AI 生成图标、缩略图与收藏/复制路径。
+
+## 响应式缩放规则（v2.2.1）
+
+- 三个主窗体均在 `FormShow` 与 `OnResize` 调用 `LayoutResponsive` 显式计算位置与尺寸，不依赖设计期固定 Left/Top，保证运行中连续拖动窗口时控件随动。
+- 主窗体：页头标题/徽标左右分栏，标题按剩余宽度收紧；工具栏快捷提示贴主题按钮并随宽度省略或隐藏；左侧栏分组列表吃剩余高度，底部提示/当前目录/资源概览自底向上排布；中央 `TDrawGrid` 按可用宽度动态计算列数（约 3–6 列）与等宽卡片；右侧检查器预览吃剩余高度，路径/说明/两列 6 行 12 按钮/底部提示自底向上排布；状态栏三段按宽度重算，长消息在窄窗省略。
+- 图像编辑器：顶部 9 个按钮从 x=12 起按 8px 间距顺序排布，超宽自动换行并同步调整 `PanelTop.Height`；画布占满中间剩余区域，缩放/裁剪/调色/说明固定在右栏；底部按钮固定左侧，状态提示按剩余宽度省略；右栏工作流说明根据可用高度切换完整版与两行紧凑版。
+- ICO 编译器：左侧源图预览区按客户区宽度 42% 计算（限制 320–420px），来源与摘要贴底并自动换行；右侧尺寸勾选、适配下拉、编译/关闭按钮与结果区按剩余宽度重算，并保证最小高度下全部可见。
+- 预览绘制：`TPaintBox` 每次 `OnPaint` 通过 `RgbaToBitmap` 新建临时位图并 alpha 混合到主题底色，避免复用 `TBitmap` 时 GDI 缓存导致图片内容不刷新；旋转/灰度/调色等操作后画布立即重绘。
+- 键盘：图像编辑器与 ICO 编译器 `KeyPreview := True`，ESC 关闭；图像编辑器支持 Ctrl+Z 撤销。
 
 ## 视觉规范
 

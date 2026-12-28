@@ -129,7 +129,7 @@ pmmake pmmake.pms --build
 
 冒烟测试会使用 `tests/fake_zsd_server.py` 与 `tests/fixtures/raw_black_icon.png` 启动本地假 zSD HTTP 服务，验证图标提示词、纯黑底转透明、鉴权、失败处理与 MCP 工具链，不需要真实 GPU。
 
-打包：`.\scripts\package.ps1`（产出 `release/dist/Z-IconStudio-2.2.0-win64.zip`）。
+打包：`.\scripts\package.ps1`（产出 `release/dist/Z-IconStudio-2.2.1-win64.zip`）。
 
 ## 文档索引
 
@@ -145,9 +145,9 @@ pmmake pmmake.pms --build
 
 ## 版本与更新
 
-- 当前版本：v2.2.0（2026-12-28）
+- 当前版本：v2.2.1（2026-12-28）
 - 已接入 Z 系统一更新系统（Z-UpdateCenter），工具 ID：`z-iconstudio`
-- 更新包命名：`Z-IconStudio-2.2.0-win64.zip`
+- 更新包命名：`Z-IconStudio-2.2.1-win64.zip`
 
 ## 许可
 
