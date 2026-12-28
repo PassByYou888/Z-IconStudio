@@ -1,4 +1,4 @@
-{ Z-IconStudio shared types and built-in Z icon library metadata }
+﻿{ Z-IconStudio shared types and built-in Z icon library metadata }
 unit Z.IconStudio.Types;
 
 {$mode objfpc}{$H+}
@@ -7,7 +7,7 @@ unit Z.IconStudio.Types;
 interface
 
 const
-  IconStudioVersion = '2.2.2';
+  IconStudioVersion = '2.2.3';
 
 type
   TIconAsset = record

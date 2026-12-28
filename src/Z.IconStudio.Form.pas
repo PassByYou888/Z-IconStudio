@@ -903,12 +903,13 @@ end;
 procedure TIconStudioForm.GridAssetsDrawCell(Sender: TObject; ACol, ARow: Integer;
   ARect: TRect; State: TGridDrawState);
 var
-  Pos, Idx, Box, TX, TY, CY: Integer;
+  Pos, Idx, Box, TX, TY, CY, DW, DH: Integer;
   C: TCanvas;
   Bmp: TBitmap;
   Card, R: TRect;
   Rec: TMediaRec;
   Cap1, Cap2: string;
+  Sc: Double;
 begin
   C := GridAssets.Canvas;
   C.Brush.Color := ThGridBg;
@@ -946,9 +947,24 @@ begin
   Bmp := GetThumb(Idx);
   if Bmp <> nil then
   begin
-    TX := R.Left + (Box - Bmp.Width) div 2;
-    TY := R.Top + (Box - Bmp.Height) div 2;
-    C.Draw(TX, TY, Bmp);
+    { 防御性适配：任何大于预览框的缩略图都必须等比缩到框内，绝不溢出卡片 }
+    if (Bmp.Width > Box) or (Bmp.Height > Box) then
+    begin
+      Sc := Min(Box / Max(1, Bmp.Width), Box / Max(1, Bmp.Height));
+      DW := Max(1, Round(Bmp.Width * Sc));
+      DH := Max(1, Round(Bmp.Height * Sc));
+      if DW > Box then DW := Box;
+      if DH > Box then DH := Box;
+      TX := R.Left + (Box - DW) div 2;
+      TY := R.Top + (Box - DH) div 2;
+      C.StretchDraw(Rect(TX, TY, TX + DW, TY + DH), Bmp);
+    end
+    else
+    begin
+      TX := R.Left + (Box - Bmp.Width) div 2;
+      TY := R.Top + (Box - Bmp.Height) div 2;
+      C.Draw(TX, TY, Bmp);
+    end;
   end
   else
   begin
@@ -1710,6 +1726,9 @@ end;
 procedure TIconStudioForm.BtnCycleSizeClick(Sender: TObject);
 begin
   FThumbSizeIdx := (FThumbSizeIdx + 1) mod 3;
+  { 缩略图尺寸档位变化后必须丢弃旧尺寸缓存，按新 PreviewBox 重新生成 }
+  FreeThumbs;
+  SetLength(FThumbs, Length(FItems));
   ApplyGridMetrics;
   if FSelectedItem >= 0 then
     BtnCycleSize.Caption := Format('⇄ 缩略图：%d px', [PreviewBox]);

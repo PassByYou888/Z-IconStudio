@@ -45,11 +45,11 @@ $j = (Invoke-Cli 'selfcheck --json') | ConvertFrom-Json
 Assert-True ($j.ok -eq $true -and $j.status -eq 'PASS' -and @($j.checks).Count -eq 7) 'cli selfcheck PASS (7 checks)'
 
 $j = (Invoke-Cli 'capabilities --json') | ConvertFrom-Json
-Assert-True ($j.ok -eq $true -and $j.name -eq 'Z-IconStudio' -and $j.version -eq '2.2.2') 'cli capabilities v2.2.2'
+Assert-True ($j.ok -eq $true -and $j.name -eq 'Z-IconStudio' -and $j.version -eq '2.2.3') 'cli capabilities v2.2.3'
 Assert-True (@($j.cliCommands).Count -eq 22 -and @($j.mcpTools).Count -eq 22) 'cli capabilities 22 commands / 22 mcp tools'
 
 $j = (Invoke-Cli 'integrations --json') | ConvertFrom-Json
-Assert-True ($j.ok -eq $true -and $j.version -eq '2.2.2' -and ($null -ne $j.integrations.paintfe) -and ($null -ne $j.integrations.shotcut) -and ($null -ne $j.integrations.mediastudio) -and ($null -ne $j.integrations.sdstudio)) 'cli integrations status contract (incl. sdstudio)'
+Assert-True ($j.ok -eq $true -and $j.version -eq '2.2.3' -and ($null -ne $j.integrations.paintfe) -and ($null -ne $j.integrations.shotcut) -and ($null -ne $j.integrations.mediastudio) -and ($null -ne $j.integrations.sdstudio)) 'cli integrations status contract (incl. sdstudio)'
 
 $j = (Invoke-Cli 'list --category=导航 --format=SVG --json') | ConvertFrom-Json
 Assert-True ($j.count -eq 3 -and $j.total -eq 3) 'cli list 导航 SVG = 3'
@@ -247,7 +247,7 @@ $escFixture = ($fixture -replace '\\','\\')
 $escMcpChroma = ((Join-Path $tmp 'mcp_chroma.png') -replace '\\','\\')
 $escMcpOutDir = ((Join-Path $tmp 'mcp-sd') -replace '\\','\\')
 $lines = @(
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"smoke","version":"2.2.2"}}}',
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"smoke","version":"2.2.3"}}}',
   '{"jsonrpc":"2.0","method":"notifications/initialized"}',
   '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}',
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"iconstudio_selfcheck","arguments":{}}}',
@@ -293,7 +293,7 @@ Assert-True ($j5.ok -eq $true -and $j5.count -eq 31) 'mcp iconstudio_scan_librar
 $j6 = $resp['6'].result.content[0].text | ConvertFrom-Json
 Assert-True ($j6.ok -eq $true -and $j6.info.width -eq 256) 'mcp iconstudio_image_info PNG 256'
 $j7 = $resp['7'].result.content[0].text | ConvertFrom-Json
-Assert-True ($j7.ok -eq $true -and $j7.version -eq '2.2.2' -and ($null -ne $j7.integrations.paintfe) -and ($null -ne $j7.integrations.sdstudio)) 'mcp iconstudio_integration_status (incl. sdstudio)'
+Assert-True ($j7.ok -eq $true -and $j7.version -eq '2.2.3' -and ($null -ne $j7.integrations.paintfe) -and ($null -ne $j7.integrations.sdstudio)) 'mcp iconstudio_integration_status (incl. sdstudio)'
 $j8 = $resp['8'].result.content[0].text | ConvertFrom-Json
 Assert-True ($j8.ok -eq $true -and $j8.count -eq 2 -and $j8.assets[0].kind -eq 'video') 'mcp iconstudio_scan_library videos = 2'
 $j9 = $resp['9'].result.content[0].text | ConvertFrom-Json
@@ -310,5 +310,7 @@ Assert-True ((Test-Path -LiteralPath $fmtPas) -and $fmtText -match 'BorderStyle 
 $mainLfm = [IO.File]::ReadAllText((Join-Path $repo 'src\Z.IconStudio.Form.lfm'), [Text.Encoding]::UTF8)
 $mainPas = [IO.File]::ReadAllText((Join-Path $repo 'src\Z.IconStudio.Form.pas'), [Text.Encoding]::UTF8)
 Assert-True ($mainLfm -match '格式转换…' -and $mainPas -match 'Z\.IconStudio\.FormatConvertForm' -and $mainPas -match 'Dlg\.RootPath := FRootPath' -and $mainPas -match 'Dlg\.LastOutputPath') 'main workbench opens standalone format convert dialog and locates output'
+Assert-True ([regex]::IsMatch($mainPas, 'procedure TIconStudioForm\.BtnCycleSizeClick[\s\S]{0,500}FreeThumbs[\s\S]{0,200}SetLength\(FThumbs')) 'thumbnail size cycle invalidates stale thumbnail cache before relayout'
+Assert-True ([regex]::IsMatch($mainPas, 'procedure TIconStudioForm\.GridAssetsDrawCell[\s\S]{0,2600}Bmp\.Width > Box[\s\S]{0,600}StretchDraw')) 'asset card thumbnail is defensively scaled down to fit preview box'
 if ($fail -gt 0) { Write-Host ("SMOKE FAILED: " + $fail); exit 1 }
 Write-Host 'ALL SMOKE TESTS PASS'

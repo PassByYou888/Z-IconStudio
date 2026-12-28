@@ -1,4 +1,4 @@
-object IconStudioForm: TIconStudioForm
+﻿object IconStudioForm: TIconStudioForm
   Left = 20
   Top = 20
   Width = 1360
@@ -72,7 +72,7 @@ object IconStudioForm: TIconStudioForm
         Height = 22
         AutoSize = False
         Alignment = taCenter
-        Caption = 'Z ICON STUDIO · v2.2.2'
+        Caption = 'Z ICON STUDIO · v2.2.3'
         Font.Height = -14
         Font.Quality = fqCleartypeNatural
         Font.Name = 'Microsoft YaHei'

@@ -1,8 +1,8 @@
 ﻿# Build the portable release package for Z-IconStudio.
-# Output: release/dist/Z-IconStudio-2.2.2-win64.zip (+ SHA-256 and byte size)
+# Output: release/dist/Z-IconStudio-2.2.3-win64.zip (+ SHA-256 and byte size)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$version = '2.2.2'
+$version = '2.2.3'
 $stage = Join-Path $env:TEMP ('Z-IconStudio-stage\Z-IconStudio-' + $version + '-win64')
 $dist = Join-Path $repo 'release\dist'
 $zip = Join-Path $dist ('Z-IconStudio-' + $version + '-win64.zip')
