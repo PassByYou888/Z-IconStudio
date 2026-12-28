@@ -93,6 +93,13 @@
                 <IsPartOfProject Value="True"/>
             </Unit>
             <Unit>
+                <Filename Value="Z.IconStudio.FormatConvertForm.pas"/>
+                <ComponentName Value="FormatConvertForm"/>
+                <HasResources Value="True"/>
+                <ResourceBaseClass Value="Form"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
                 <Filename Value="Z.IconStudio.UiRender.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>

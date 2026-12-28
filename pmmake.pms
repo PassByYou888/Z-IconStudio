@@ -65,6 +65,7 @@ project ZIconStudioUI begin
              'src\Z.IconStudio.ImageEditor.pas',
              'src\Z.IconStudio.IcoCompiler.pas',
              'src\Z.IconStudio.AiIconDialog.pas',
+             'src\Z.IconStudio.FormatConvertForm.pas',
              'src\Z.IconStudio.UiRender.pas',
              'src\Z.IconStudio.Types.pas',
              'src\Z.IconStudio.Imaging.pas',

@@ -1,4 +1,4 @@
-unit Z.IconStudio.Form;
+﻿unit Z.IconStudio.Form;
 
 {$mode objfpc}{$H+}
 {$CODEPAGE UTF8}
@@ -10,7 +10,7 @@ uses
   Grids, ComCtrls, Dialogs, Clipbrd, Math, Z.IconStudio.Types, Z.IconStudio.Imaging,
   Z.IconStudio.UiRender, Z.IconStudio.ImageEditor, Z.IconStudio.IcoCompiler,
   PaintFE.Editor.Host, Z.IconStudio.Integrations, Z.IconStudio.SDStudio,
-  Z.IconStudio.Service, Z.IconStudio.AiIconDialog;
+  Z.IconStudio.Service, Z.IconStudio.AiIconDialog, Z.IconStudio.FormatConvertForm;
 
 type
   TMediaRec = record
@@ -1115,7 +1115,7 @@ begin
     Inc(I);
   end;
   if FScenario < 0 then FScenario := 0;
-  if FScenario > 13 then FScenario := 13;
+  if FScenario > 15 then FScenario := 15;
 
   StatusBar1.Panels[0].Width := 700;
   StatusBar1.Panels[1].Width := 380;
@@ -1369,7 +1369,7 @@ begin
   end;
   ApplyScenario(FScenario);
   LayoutResponsive;
-  if (FScenario = 8) or (FScenario = 9) or (FScenario = 12) or (FScenario = 13) then
+  if (FScenario = 8) or (FScenario = 9) or (FScenario = 12) or (FScenario = 13) or (FScenario = 14) or (FScenario = 15) then
     FTimerAuto.Enabled := True;
 end;
 
@@ -1400,6 +1400,8 @@ begin
     11: begin FDark := True; FFmtFilter := 'MP4'; end;
     12: begin FDark := False; FFmtFilter := 'PNG'; end;
     13: begin FDark := True; FFmtFilter := 'PNG'; end;
+    14: begin FDark := False; FFmtFilter := 'PNG'; end;
+    15: begin FDark := True; FFmtFilter := 'PNG'; end;
   end;
   if ((N = 3) or (N = 10) or (N = 11)) and (Length(FItems) > 0) then
   begin
@@ -1429,6 +1431,8 @@ begin
     11: SetMsg('示例场景 11：视频工作台深色主题 — 外部工具联动入口');
     12: SetMsg('示例场景 12：AI 生成图标 — zSD Studio 生图 + 纯黑底自动转透明的浅色对话框');
     13: SetMsg('示例场景 13：AI 生成图标 — zSD Studio 生图 + 纯黑底自动转透明的深色对话框');
+    14: SetMsg('示例场景 14：格式转换对话框 — 转出/转入 · 批量勾选 · 目标格式选择（浅色）');
+    15: SetMsg('示例场景 15：格式转换对话框 — 转出/转入 · 批量勾选 · 目标格式选择（深色）');
   else
     SetMsg('就绪');
   end;
@@ -1439,7 +1443,8 @@ begin
   FTimerAuto.Enabled := False;
   if FScenario = 8 then OpenEditorForSelected
   else if FScenario = 9 then OpenCompilerForSelected
-  else if (FScenario = 12) or (FScenario = 13) then BtnAiIconClick(nil);
+  else if (FScenario = 12) or (FScenario = 13) then BtnAiIconClick(nil)
+  else if (FScenario = 14) or (FScenario = 15) then BtnConvertClick(nil);
 end;
 
 procedure TIconStudioForm.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -1647,47 +1652,29 @@ end;
 procedure TIconStudioForm.BtnConvertClick(Sender: TObject);
 var
   Idx: Integer;
-  Dlg: TSaveDialog;
-  Ext, Err: string;
-  OK: Boolean;
+  Dlg: TFormatConvertForm;
 begin
-  if FSelectedItem < 0 then Exit;
+  if (FSelectedItem < 0) or (FSelectedItem >= Length(FItems)) then Exit;
   Idx := FSelectedItem;
-  if (not FPreviewOK) or (FPreviewItem <> Idx) then
-  begin
-    if not LoadImageFile(FItems[Idx].Path, FPreviewImg, Err) then
-    begin
-      SetMsg('无法读取图像：' + Err);
-      Exit;
-    end;
-    FPreviewOK := True;
-    FPreviewItem := Idx;
-  end;
-  Dlg := TSaveDialog.Create(Self);
+  Dlg := TFormatConvertForm.Create(Self);
   try
-    Dlg.Title := '转换格式另存为';
-    Dlg.InitialDir := ExtractFileDir(FItems[Idx].Path);
-    Dlg.FileName := FItems[Idx].Name + '_converted';
-    Dlg.Filter := 'PNG 图像 (*.png)|*.png|JPEG 图像 (*.jpg;*.jpeg)|*.jpg;*.jpeg|BMP 图像 (*.bmp)|*.bmp|TGA 图像 (*.tga)|*.tga|TIFF 图像 (*.tif;*.tiff)|*.tif;*.tiff|ICO 图标 (*.ico)|*.ico';
-    Dlg.FilterIndex := 1;
-    Dlg.DefaultExt := 'png';
-    Dlg.Options := Dlg.Options + [ofOverwritePrompt];
-    if not Dlg.Execute then Exit;
-    Ext := LowerCase(ExtractFileExt(Dlg.FileName));
-    Err := '';
-    if Ext = '.ico' then
+    Dlg.RootPath := FRootPath;
+    Dlg.InitialFile := FItems[Idx].Path;
+    Dlg.DefaultOutDir := ExtractFileDir(FItems[Idx].Path);
+    Dlg.DarkTheme := FDark;
+    Dlg.ShowModal;
+    if Dlg.DidConvert and (Dlg.LastSummary <> '') then
     begin
-      OK := CompileIcoFromImage(FPreviewImg, Dlg.FileName, '256,128,64,48,32,24,16', 'fit', Err);
-    end
-    else
-      OK := SaveImageFile(Dlg.FileName, FPreviewImg, 92, Err);
-    if OK then
-    begin
-      SetMsg('格式转换已保存：' + Dlg.FileName);
-      LoadFolder(FRootPath, Dlg.FileName);
-    end
-    else
-      SetMsg('转换失败：' + Err);
+      SetMsg(Dlg.LastSummary);
+      if Dlg.LastOutputPath <> '' then
+      begin
+        if Pos(LowerCase(IncludeTrailingPathDelimiter(ExpandFileName(FRootPath))),
+          LowerCase(ExpandFileName(Dlg.LastOutputPath))) = 1 then
+          LoadFolder(FRootPath, Dlg.LastOutputPath)
+        else
+          LoadFolder(ExtractFileDir(ExpandFileName(Dlg.LastOutputPath)), Dlg.LastOutputPath);
+      end;
+    end;
   finally
     Dlg.Free;
   end;
