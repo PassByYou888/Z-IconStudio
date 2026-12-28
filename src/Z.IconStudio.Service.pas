@@ -7,7 +7,8 @@ unit Z.IconStudio.Service;
 interface
 
 uses SysUtils, Classes, Z.IconStudio.Types, Z.IconStudio.Imaging,
-  PaintFE.Editor.Host, Z.IconStudio.Integrations, Z.IconStudio.SDStudio;
+  PaintFE.Editor.Host, Z.IconStudio.Integrations, Z.IconStudio.SDStudio,
+  Z.IconStudio.Classify;
 
 function CapabilitiesJSON: string;
 function IntegrationsJSONPublic: string;
@@ -19,6 +20,7 @@ function SearchAssetsJSON(const Query: string; Limit: Integer): string;
 function ScanLibraryJSON(const Folder: string): string;
 function InspectAssetJSON(const Query: string): string;
 function ExportCatalogJSON(const OutputFile: string): string;
+function ClassifyToolJSON(const Path, Mode, OutFile: string; Deep: Boolean): string;
 function SelfcheckJSON: string;
 function JsonGetString(const Json, Key: string): string;
 function JsonGetInt(const Json, Key: string; DefaultValue: Integer): Integer;
@@ -95,12 +97,12 @@ begin
     ',"writeFormats":["ICO","PNG","JPG","BMP","TGA","TIFF"]' +
     ',"scanExtensions":[".ico",".png",".jpg",".jpeg",".bmp",".gif",".tga",".tif",".tiff",".svg",".mp4",".m4v",".mkv",".mov",".avi",".webm",".wmv"]' +
     ',"builtinCount":20' +
-    ',"features":["folder path launch (--path)","image viewer","image editor (resize/crop/rotate/flip/adjust)","multi-size ICO compiler (16..256)","ICO layer extraction","format conversion PNG/JPG/BMP/GIF/TGA/TIFF","icon set generator (ico + png sizes)","batch convert","category/format/search/favorites","dual theme","catalog export","video assets in folder library","PaintFE-LF deep image editing (host-return protocol)","Z-Shotcut-LF deep video editing (LingoFuse service via bridge)","Z-MediaStudio video playback (--play=<file>)","zSD Studio / SD.Cpp Studio AI icon generation (local stable-diffusion.cpp HTTP API, auto-launch)","pure-black background chroma key to transparent PNG (soft edge, color decontamination, optional square icon fit)","AI icon prompt templates: solid black background, centered, flat/glass/neon/3d styles"]' +
+    ',"features":["folder path launch (--path)","image viewer","image editor (resize/crop/rotate/flip/adjust)","multi-size ICO compiler (16..256)","ICO layer extraction","format conversion PNG/JPG/BMP/GIF/TGA/TIFF","icon set generator (ico + png sizes)","batch convert","category/format/search/favorites","dual theme","catalog export","video assets in folder library","PaintFE-LF deep image editing (host-return protocol)","Z-Shotcut-LF deep video editing (LingoFuse service via bridge)","Z-MediaStudio video playback (--play=<file>)","zSD Studio / SD.Cpp Studio AI icon generation (local stable-diffusion.cpp HTTP API, auto-launch)","pure-black background chroma key to transparent PNG (soft edge, color decontamination, optional square icon fit)","AI icon prompt templates: solid black background, centered, flat/glass/neon/3d styles","fast icon classification (portable Z.Learn.IconClassify rules + prototype kNN: role/style/confidence/gray-zone)","LLM fine-grained classification fallback (local Z-AgentHub vision model, gray-zone/selected only, JSON-constrained, cached)"]' +
     ',"launchOptions":["--path=<dir>","--file=<file>","--theme=light|dark","--scenario=<n|editor|ico|ai>"]' +
-    ',"cliCommands":["capabilities","integrations","list","search","scan","inspect","export","selfcheck","info","convert","resize","crop","compile-ico","extract-ico","batch","icon-set","paintfe-edit","shotcut-edit","play-video","sd-status","sd-generate-icon","chroma-key"]' +
-    ',"mcpTools":["iconstudio_capabilities","iconstudio_integration_status","iconstudio_paintfe_edit","iconstudio_shotcut_edit","iconstudio_play_video","iconstudio_list_assets","iconstudio_search_assets","iconstudio_scan_library","iconstudio_inspect_asset","iconstudio_export_catalog","iconstudio_selfcheck","iconstudio_image_info","iconstudio_convert_image","iconstudio_resize_image","iconstudio_crop_image","iconstudio_compile_ico","iconstudio_extract_ico","iconstudio_batch_convert","iconstudio_generate_icon_set","iconstudio_sd_status","iconstudio_generate_icon","iconstudio_chroma_key"]' +
-    ',"integrationEnv":["ZICONSTUDIO_PAINTFE_EXE","ZSNAP_PAINTFE_EXE","ZICONSTUDIO_SHOTCUT_EXE","ZSNAP_SHOTCUT_EXE","ZICONSTUDIO_MEDIASTUDIO_EXE","Z_MEDIASTUDIO_EXE","ZICONSTUDIO_SDSTUDIO_EXE","ZSDSTUDIO_EXE","ZICONSTUDIO_SD_API_URL","ZSDCPP_API_URL","Z_SD_API_URL","ZICONSTUDIO_SD_API_TOKEN","ZSDCPP_API_TOKEN","ZICONSTUDIO_SD_BACKEND"]' +
-    ',"platformBoundary":{"ui":"Windows/Linux Lazarus LCL","scan":"local filesystem readable by process","mcp":"stdio; client must spawn or bridge","externalEditors":"Path resolution and host-return contract follow Z-Snap dual-editor integration; Shotcut bridge needs LingoFuse runtime DLLs","aiGeneration":"Requires zSD Studio / zSDCPP-LF (stable-diffusion.cpp); generates icons with a pure-black background locally and chroma-keys them to alpha. No Doubao image model is used."}}';
+    ',"cliCommands":["capabilities","integrations","list","search","scan","inspect","export","selfcheck","info","convert","resize","crop","compile-ico","extract-ico","batch","icon-set","paintfe-edit","shotcut-edit","play-video","sd-status","sd-generate-icon","chroma-key","classify"]' +
+    ',"mcpTools":["iconstudio_capabilities","iconstudio_integration_status","iconstudio_paintfe_edit","iconstudio_shotcut_edit","iconstudio_play_video","iconstudio_list_assets","iconstudio_search_assets","iconstudio_scan_library","iconstudio_inspect_asset","iconstudio_export_catalog","iconstudio_selfcheck","iconstudio_image_info","iconstudio_convert_image","iconstudio_resize_image","iconstudio_crop_image","iconstudio_compile_ico","iconstudio_extract_ico","iconstudio_batch_convert","iconstudio_generate_icon_set","iconstudio_sd_status","iconstudio_generate_icon","iconstudio_chroma_key","iconstudio_classify"]' +
+    ',"integrationEnv":["ZICONSTUDIO_PAINTFE_EXE","ZSNAP_PAINTFE_EXE","ZICONSTUDIO_SHOTCUT_EXE","ZSNAP_SHOTCUT_EXE","ZICONSTUDIO_MEDIASTUDIO_EXE","Z_MEDIASTUDIO_EXE","ZICONSTUDIO_SDSTUDIO_EXE","ZSDSTUDIO_EXE","ZICONSTUDIO_SD_API_URL","ZSDCPP_API_URL","Z_SD_API_URL","ZICONSTUDIO_SD_API_TOKEN","ZSDCPP_API_TOKEN","ZICONSTUDIO_SD_BACKEND","ZICONSTUDIO_AGENTHUB_URL","ZAGENTHUB_URL","ZICONSTUDIO_VISION_MODEL","ZAGENTHUB_VISION_MODEL","ZICONSTUDIO_AGENTHUB_TOKEN","ZAGENTHUB_TOKEN"]' +
+    ',"platformBoundary":{"ui":"Windows/Linux Lazarus LCL","scan":"local filesystem readable by process","mcp":"stdio; client must spawn or bridge","externalEditors":"Path resolution and host-return contract follow Z-Snap dual-editor integration; Shotcut bridge needs LingoFuse runtime DLLs","aiGeneration":"Requires zSD Studio / zSDCPP-LF (stable-diffusion.cpp); generates icons with a pure-black background locally and chroma-keys them to alpha. No Doubao image model is used.","classification":"Fast path uses dependency-free Z.Learn.IconClassify (rules + nearest-prototype kNN) compiled for FPC/Delphi + Windows/Linux. Gray-zone/fine semantics optionally call local Z-AgentHub OpenAI-compatible vision endpoint; remote/cloud LLM is never called implicitly."}}';
 end;
 
 function IntegrationsJSONPublic: string;
@@ -388,12 +390,47 @@ begin
   end;
 end;
 
+function ClassifyToolJSON(const Path, Mode, OutFile: string; Deep: Boolean): string;
+var
+  P, OutPath: string;
+  SL: TStringList;
+begin
+  P := Trim(Path);
+  if P = '' then
+    Exit('{"ok":false,"error":"path_required","errorCode":400,"hint":"pass a file or folder as path"}');
+  if DirectoryExists(P) then
+    Result := ClassifyFolderJSON(P, Mode, OutFile, Deep)
+  else if FileExists(P) then
+  begin
+    Result := ClassifyImageFileJSON(P, Mode, Deep);
+    if Trim(OutFile) <> '' then
+    begin
+      try
+        OutPath := ExpandFileName(Trim(OutFile));
+        ForceDirectories(ExtractFileDir(OutPath));
+        SL := TStringList.Create;
+        try
+          SL.Text := Result;
+          SL.SaveToFile(OutPath);
+        finally
+          SL.Free;
+        end;
+      except
+        { optional output file failure must not hide the JSON result }
+      end;
+    end;
+  end
+  else
+    Result := '{"ok":false,"error":"path_not_found","errorCode":404,"path":"' +
+      JsonEscape(P) + '"}';
+end;
+
 function SelfcheckJSON: string;
 var
   All, Nav, Arrows: TIconAssetArray;
   I: Integer;
-  OkCount, OkSearch, OkInspect, OkImg, OkInteg, OkSD, OkKey, Ok: Boolean;
-  IntJson, KeyJson: string;
+  OkCount, OkSearch, OkInspect, OkImg, OkInteg, OkSD, OkKey, OkClassify, Ok: Boolean;
+  IntJson, KeyJson, ClassJson: string;
 begin
   All := BuiltInCatalog;
   OkCount := Length(All) = 20;
@@ -424,7 +461,11 @@ begin
     (Pos('"reachable":', IntJson) > 0);
   KeyJson := ChromaKeySelfcheckJSON;
   OkKey := Pos('"ok":true', KeyJson) > 0;
-  Ok := OkCount and OkSearch and OkInspect and OkImg and OkInteg and OkSD and OkKey;
+  ClassJson := ClassifySelfcheckJSON;
+  OkClassify := (Pos('"rulesSelfcheck":true', ClassJson) > 0) and
+    (Pos('"featureCount":19', ClassJson) > 0);
+  Ok := OkCount and OkSearch and OkInspect and OkImg and OkInteg and OkSD and
+    OkKey and OkClassify;
   Result := '{"ok":' + BoolJson(Ok) + ',"check":"selfcheck","status":"' +
     IfThenStr(Ok, 'PASS', 'FAIL') + '","checks":[' +
     '{"name":"builtin_catalog_20","ok":' + BoolJson(OkCount) + '},' +
@@ -433,7 +474,8 @@ begin
     '{"name":"imaging_png_ico_pipeline","ok":' + BoolJson(OkImg) + '},' +
     '{"name":"integration_status_contract","ok":' + BoolJson(OkInteg) + '},' +
     '{"name":"sdstudio_integration_contract","ok":' + BoolJson(OkSD) + '},' +
-    '{"name":"chroma_key_pipeline","ok":' + BoolJson(OkKey) + '}]}';
+    '{"name":"chroma_key_pipeline","ok":' + BoolJson(OkKey) + '},' +
+    '{"name":"icon_classification_rules","ok":' + BoolJson(OkClassify) + '}]}';
 end;
 
 function JsonGetString(const Json, Key: string): string;

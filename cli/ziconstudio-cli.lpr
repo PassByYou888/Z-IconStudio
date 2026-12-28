@@ -99,7 +99,7 @@ begin
   if (Cmd = '') or (Cmd = 'help') or (Cmd = '--help') or (Cmd = '-h') then
   begin
     WriteOut('{"ok":true,"name":"ziconstudio-cli","version":"' + IconStudioVersion +
-      '","usage":"ziconstudio-cli <capabilities|integrations|list|search|scan|inspect|export|selfcheck|info|convert|resize|crop|compile-ico|extract-ico|batch|icon-set|paintfe-edit|shotcut-edit|play-video|sd-status|sd-generate-icon|chroma-key> [options]",' +
+      '","usage":"ziconstudio-cli <capabilities|integrations|list|search|scan|inspect|export|selfcheck|info|convert|resize|crop|compile-ico|extract-ico|batch|icon-set|paintfe-edit|shotcut-edit|play-video|sd-status|sd-generate-icon|chroma-key|classify> [options]",' +
       '"examples":[' +
       '{"cmd":"ziconstudio-cli list --category=导航 --format=SVG --json"},' +
       '{"cmd":"ziconstudio-cli search arrow --json"},' +
@@ -121,6 +121,9 @@ begin
       '{"cmd":"ziconstudio-cli sd-status --json"},' +
       '{"cmd":"ziconstudio-cli sd-generate-icon \"friendly robot head with cyan eyes\" --style=flat --model=z-image-turbo --icon-size=256 --outdir=.\\icons --json"},' +
       '{"cmd":"ziconstudio-cli chroma-key .\\raw_black.png .\\icon.png --color=#000000 --tolerance=16 --softness=48 --mode=global --json"},' +
+      '{"cmd":"ziconstudio-cli classify .\\assets --json"},' +
+      '{"cmd":"ziconstudio-cli classify .\\assets --deep --mode=gray --out=.\\classify.json --json"},' +
+      '{"cmd":"ziconstudio-cli classify .\\app.png --deep --json"},' +
       '{"cmd":"ziconstudio-cli selfcheck --json"}]}');
     Exit;
   end;
@@ -372,6 +375,15 @@ begin
     Mode := ArgValue('mode', 'edge');
     WriteOut(ChromaKeyToolJSON(Src, Dst, KeyColor, Tol, Soft, Mode,
       not HasFlag('no-decontaminate')));
+    Exit;
+  end;
+  if Cmd = 'classify' then
+  begin
+    Q := Pick2(1, 'path');
+    if Q = '' then Q := ArgValue('file', '');
+    Mode := ArgValue('mode', 'gray');
+    OutFile := ArgValue('out', '');
+    WriteOut(ClassifyToolJSON(Q, Mode, OutFile, HasFlag('deep') or HasFlag('ai')));
     Exit;
   end;
   WriteOut('{"ok":false,"error":"unknown_command","errorCode":2,"command":"' +

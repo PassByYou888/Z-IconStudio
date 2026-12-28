@@ -10,7 +10,8 @@ uses
   Grids, ComCtrls, Dialogs, Clipbrd, Math, Z.IconStudio.Types, Z.IconStudio.Imaging,
   Z.IconStudio.UiRender, Z.IconStudio.ImageEditor, Z.IconStudio.IcoCompiler,
   PaintFE.Editor.Host, Z.IconStudio.Integrations, Z.IconStudio.SDStudio,
-  Z.IconStudio.Service, Z.IconStudio.AiIconDialog, Z.IconStudio.FormatConvertForm;
+  Z.IconStudio.Classify, Z.IconStudio.Service, Z.IconStudio.AiIconDialog,
+  Z.IconStudio.FormatConvertForm;
 
 type
   TMediaRec = record
@@ -25,6 +26,15 @@ type
     Layers: Integer;
     LayerText: string;
     HasAlpha: Boolean;
+    Classified: Boolean;
+    ClassRole: string;
+    ClassStyle: string;
+    ClassSubject: string;
+    ClassTags: string;
+    ClassSource: string;
+    ClassConf: Double;
+    ClassNeedLLM: Boolean;
+    ClassHasLLM: Boolean;
   end;
 
   TIconStudioForm = class(TForm)
@@ -84,6 +94,8 @@ type
     BtnPlayMedia: TButton;
     BtnAiIcon: TButton;
     BtnChromaKey: TButton;
+    BtnClassify: TButton;
+    BtnAiClassify: TButton;
     LabelRightTip: TLabel;
     StatusBar1: TStatusBar;
     procedure FormCreate(Sender: TObject);
@@ -117,6 +129,8 @@ type
     procedure BtnPlayMediaClick(Sender: TObject);
     procedure BtnAiIconClick(Sender: TObject);
     procedure BtnChromaKeyClick(Sender: TObject);
+    procedure BtnClassifyClick(Sender: TObject);
+    procedure BtnAiClassifyClick(Sender: TObject);
     procedure TimerAutoTimer(Sender: TObject);
   private
     FItems: array of TMediaRec;
@@ -170,6 +184,7 @@ type
     procedure SelectItem(Idx: Integer);
     procedure ApplyScenario(N: Integer);
     procedure ApplyTheme;
+    procedure ApplyClassRecord(var It: TMediaRec; const CR: TIconClassRecord);
     procedure RefreshAll;
     function IsFav(const Path: string): Boolean;
     function GetThumb(AIdx: Integer): TBitmap;
@@ -367,6 +382,20 @@ begin
   Result := $EB6325;
 end;
 
+procedure TIconStudioForm.ApplyClassRecord(var It: TMediaRec;
+  const CR: TIconClassRecord);
+begin
+  It.Classified := (CR.Role <> '') and (CR.Source <> 'error');
+  It.ClassRole := CR.Role;
+  It.ClassStyle := CR.Style;
+  It.ClassSubject := CR.Subject;
+  It.ClassTags := CR.Tags;
+  It.ClassSource := CR.Source;
+  It.ClassConf := CR.Confidence;
+  It.ClassNeedLLM := CR.NeedLLM;
+  It.ClassHasLLM := CR.HasLLM;
+end;
+
 procedure TIconStudioForm.ApplyTheme;
 var
   P: TColor;
@@ -421,7 +450,8 @@ begin
     '• 单击选择，双击编辑，F 收藏' + LineEnding +
     '• 参数：--path / --file / --theme=dark' + LineEnding +
     '• ✨ AI 生成图标：zSD 黑底转透明' + LineEnding +
-    '• ◧ 黑底转透明 · 视频播放/剪辑';
+    '• ◧ 黑底转透明 · 视频播放/剪辑' + LineEnding +
+    '• ▦ 智能分类：算法秒分 · ✨ AI 精分灰区';
 end;
 
 { ---------- data ---------- }
@@ -435,6 +465,7 @@ var
   Size: Int64;
   FS: TFileStream;
   FoundIdx: Integer;
+  CR: TIconClassRecord;
 begin
   FreeThumbs;
   SetLength(FItems, 0);
@@ -513,6 +544,15 @@ begin
       FItems[I].Layers := 0;
       FItems[I].LayerText := '';
       FItems[I].HasAlpha := False;
+      FItems[I].Classified := False;
+      FItems[I].ClassRole := '';
+      FItems[I].ClassStyle := '';
+      FItems[I].ClassSubject := '';
+      FItems[I].ClassTags := '';
+      FItems[I].ClassSource := '';
+      FItems[I].ClassConf := 0.0;
+      FItems[I].ClassNeedLLM := False;
+      FItems[I].ClassHasLLM := False;
       if IsVideoMedia(Full) then
       begin
         Fmt := UpperCase(Copy(Ext, 2, 8));
@@ -539,6 +579,9 @@ begin
           TryReadImageSize(Full, FItems[I].W, FItems[I].H);
           if Fmt = 'ICO' then FItems[I].Kind := 'icon' else FItems[I].Kind := 'image';
         end;
+        if (FItems[I].Kind = 'image') or (FItems[I].Kind = 'icon') then
+          if LoadCachedClass(Full, CR) then
+            ApplyClassRecord(FItems[I], CR);
       end;
     end;
   finally
@@ -696,6 +739,7 @@ begin
   else BtnFavOnly.Caption := '★ 仅看收藏';
   BtnSort.Caption := '⇅ 排序：' + SortLabel;
   BtnClear.Enabled := (FCatSel <> '') or (FFmtFilter <> '') or (FSearch <> '') or FFavOnly or (FSortMode <> 0);
+  BtnClassify.Enabled := Length(FItems) > 0;
 end;
 
 procedure TIconStudioForm.UpdateStats;
@@ -741,7 +785,8 @@ procedure TIconStudioForm.UpdateInspector;
 var
   It: TMediaRec;
   Err: string;
-  Txt: string;
+  Txt, ClassTxt: string;
+  CR: TIconClassRecord;
 begin
   if (FSelectedItem < 0) or (FSelectedItem >= Length(FItems)) then
   begin
@@ -762,6 +807,8 @@ begin
     BtnShotcut.Enabled := False;
     BtnPlayMedia.Enabled := False;
     BtnChromaKey.Enabled := False;
+    BtnClassify.Enabled := False;
+    BtnAiClassify.Enabled := False;
     BtnFavorite.Caption := '☆ 收藏资源';
     FPreviewOK := False;
     FPreviewItem := -1;
@@ -769,6 +816,14 @@ begin
     Exit;
   end;
   It := FItems[FSelectedItem];
+  { Lazy-classify the selected raster image if it was not in the cache yet. }
+  if ((It.Kind = 'image') or (It.Kind = 'icon')) and (not It.Classified) then
+  begin
+    CR := ClassifyImageFile(It.Path, True);
+    ApplyClassRecord(It, CR);
+    FItems[FSelectedItem] := It;
+    if It.Classified then FlushClassifyCache;
+  end;
   LabelSelName.Caption := ClipTextToWidth(LabelSelName.Canvas, It.Name + '.' + LowerCase(It.Fmt), LabelSelName.Width);
   LabelSelCategory.Caption := ClipTextToWidth(LabelSelCategory.Canvas,
     '分组：' + It.Category + ' · 格式：' + It.Fmt + ' · 类型：' + It.Kind, LabelSelCategory.Width);
@@ -805,6 +860,21 @@ begin
     LabelSelDesc.Caption := '说明：矢量图标（仅登记元数据，编辑与编译请先转为 PNG/ICO）。'
   else
     LabelSelDesc.Caption := '说明：位图图像，可缩放、裁剪、旋转、调色、编译 ICO，或交给 PaintFE 深度精修并返回。';
+  if It.Classified then
+  begin
+    CR := Default(TIconClassRecord);
+    CR.Path := It.Path;
+    CR.Role := It.ClassRole;
+    CR.Style := It.ClassStyle;
+    CR.Subject := It.ClassSubject;
+    CR.Tags := It.ClassTags;
+    CR.Source := It.ClassSource;
+    CR.Confidence := It.ClassConf;
+    CR.NeedLLM := It.ClassNeedLLM;
+    CR.HasLLM := It.ClassHasLLM;
+    ClassTxt := '分类：' + ClassRecordSummary(CR);
+    LabelSelDesc.Caption := ClassTxt;
+  end;
   BtnEditImage.Enabled := (It.Kind <> 'vector') and (It.Kind <> 'video');
   BtnCompileIco.Enabled := (It.Kind <> 'vector') and (It.Kind <> 'video');
   BtnExtractIco.Enabled := It.Fmt = 'ICO';
@@ -813,6 +883,8 @@ begin
   BtnShotcut.Enabled := CanShotcutEdit(It.Path);
   BtnPlayMedia.Enabled := CanMediaStudioPlay(It.Path);
   BtnChromaKey.Enabled := (It.Kind <> 'vector') and (It.Kind <> 'video');
+  BtnClassify.Enabled := (It.Kind <> 'vector') and (It.Kind <> 'video');
+  BtnAiClassify.Enabled := It.Classified and (It.Kind <> 'vector') and (It.Kind <> 'video');
   BtnAiIcon.Enabled := True;
   BtnFavorite.Enabled := True;
   BtnCopyPath.Enabled := True;
@@ -908,7 +980,7 @@ var
   Bmp: TBitmap;
   Card, R: TRect;
   Rec: TMediaRec;
-  Cap1, Cap2: string;
+  Cap1, Cap2, Cap3: string;
   Sc: Double;
 begin
   C := GridAssets.Canvas;
@@ -1004,6 +1076,20 @@ begin
   else if Rec.W > 0 then Cap2 := Cap2 + Format(' · %dx%d', [Rec.W, Rec.H]);
   Cap2 := ClipTextToWidth(C, Cap2, Max(24, Card.Right - Card.Left - 20));
   C.TextRect(Rect(Card.Left + 6, CY, Card.Right - 6, CY + 18), Card.Left + 8, CY, Cap2);
+  if Rec.Classified then
+  begin
+    Inc(CY, 18);
+    if Rec.ClassHasLLM then C.Font.Color := ThAccent
+    else if Rec.ClassNeedLLM then C.Font.Color := $2B7BD4
+    else C.Font.Color := ThSub;
+    C.Font.Height := -11;
+    Cap3 := RoleShortLabel(Rec.ClassRole);
+    if Rec.ClassSubject <> '' then Cap3 := Cap3 + ' · ' + Rec.ClassSubject;
+    Cap3 := Cap3 + Format(' · %d%%', [Round(Rec.ClassConf * 100)]);
+    if Rec.ClassHasLLM then Cap3 := Cap3 + ' AI';
+    Cap3 := ClipTextToWidth(C, Cap3, Max(24, Card.Right - Card.Left - 20));
+    C.TextRect(Rect(Card.Left + 6, CY, Card.Right - 6, CY + 17), Card.Left + 8, CY, Cap3);
+  end;
   C.Brush.Style := bsSolid;
 end;
 
@@ -1287,7 +1373,7 @@ begin
   LabelRightTip.Left := 14;
   LabelRightTip.Width := Max(80, RightW - 28);
 
-  ActionH := 230;
+  ActionH := 268;
   BottomTipTop := PanelRight.ClientHeight - 24;
   LabelRightTip.Top := BottomTipTop;
   ActionsTop := BottomTipTop - 8 - ActionH;
@@ -1319,6 +1405,8 @@ begin
   BtnCopyPath.SetBounds(BtnX2, 152, BtnW, 34);
   BtnAiIcon.SetBounds(BtnX1, 188, BtnW, 34);
   BtnChromaKey.SetBounds(BtnX2, 188, BtnW, 34);
+  BtnClassify.SetBounds(BtnX1, 224, BtnW, 34);
+  BtnAiClassify.SetBounds(BtnX2, 224, BtnW, 34);
 
   { 状态栏：按窗口宽度重新分配三段 }
   Sw := StatusBar1.ClientWidth;
@@ -1908,6 +1996,98 @@ begin
   end
   else
     SetMsg('黑底转透明失败：' + JsonGetString(J, 'message') + '（' + JsonGetString(J, 'error') + '）');
+end;
+
+procedure TIconStudioForm.BtnClassifyClick(Sender: TObject);
+var
+  I, Total, Gray, FailN, SelIdx: Integer;
+  CR: TIconClassRecord;
+  OldCursor: TCursor;
+begin
+  if Length(FItems) = 0 then Exit;
+  SelIdx := FSelectedItem;
+  OldCursor := Screen.Cursor;
+  Screen.Cursor := crHourGlass;
+  BtnClassify.Enabled := False;
+  try
+    Total := 0;
+    Gray := 0;
+    FailN := 0;
+    for I := 0 to High(FItems) do
+    begin
+      if (FItems[I].Path = '') or
+        ((FItems[I].Kind <> 'image') and (FItems[I].Kind <> 'icon')) then
+        Continue;
+      CR := ClassifyImageFile(FItems[I].Path, True);
+      ApplyClassRecord(FItems[I], CR);
+      if FItems[I].Classified then
+      begin
+        Inc(Total);
+        if FItems[I].ClassNeedLLM and (not FItems[I].ClassHasLLM) then Inc(Gray);
+      end
+      else
+        Inc(FailN);
+    end;
+    FlushClassifyCache;
+    if (SelIdx >= 0) and (SelIdx < Length(FItems)) then
+    begin
+      FSelectedItem := SelIdx;
+      UpdateInspector;
+    end;
+    GridAssets.Invalidate;
+    UpdateStatusPanels;
+    SetMsg(Format('智能分类完成：%d 个已分类，灰区 %d 个，失败 %d 个；灰区可点“✨ AI 精分”或运行 classify --deep。',
+      [Total, Gray, FailN]));
+  finally
+    Screen.Cursor := OldCursor;
+    BtnClassify.Enabled := Length(FItems) > 0;
+  end;
+end;
+
+procedure TIconStudioForm.BtnAiClassifyClick(Sender: TObject);
+var
+  Idx: Integer;
+  BaseRec, Rec: TIconClassRecord;
+  Err, Summary: string;
+  OldCursor: TCursor;
+begin
+  if (FSelectedItem < 0) or (FSelectedItem >= Length(FItems)) then Exit;
+  Idx := FSelectedItem;
+  if FItems[Idx].Kind = 'video' then
+  begin
+    SetMsg('AI 精分仅支持位图图标/图像，视频资源不支持。');
+    Exit;
+  end;
+  if (FItems[Idx].Fmt = 'SVG') or (FItems[Idx].Kind = 'vector') then
+  begin
+    SetMsg('AI 精分仅支持位图图像；SVG 请先转为 PNG。');
+    Exit;
+  end;
+  OldCursor := Screen.Cursor;
+  Screen.Cursor := crHourGlass;
+  BtnAiClassify.Enabled := False;
+  try
+    BaseRec := ClassifyImageFile(FItems[Idx].Path, True);
+    Rec := Default(TIconClassRecord);
+    SetMsg('正在调用本地 Z-AgentHub 视觉模型精分：' + FItems[Idx].Name + ' …');
+    StatusBar1.Repaint;
+    if not AiRefineRecord(FItems[Idx].Path, BaseRec, Rec, Err, 20000) then
+    begin
+      SetMsg('AI 精分失败：' + Err + '（算法分类结果已保留）');
+      UpdateInspector;
+      Exit;
+    end;
+    ApplyClassRecord(FItems[Idx], Rec);
+    FlushClassifyCache;
+    UpdateInspector;
+    GridAssets.Invalidate;
+    UpdateStatusPanels;
+    Summary := ClassRecordSummary(Rec);
+    SetMsg('AI 精分完成：' + Summary);
+  finally
+    Screen.Cursor := OldCursor;
+    BtnAiClassify.Enabled := (FSelectedItem >= 0) and FItems[FSelectedItem].Classified;
+  end;
 end;
 
 end.

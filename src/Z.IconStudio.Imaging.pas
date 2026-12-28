@@ -45,6 +45,7 @@ function HasAlphaChannel(const Img: TRgbaImage): Boolean;
 { file loading / saving / metadata }
 function LoadImageFile(const Path: string; out Img: TRgbaImage; out Err: string): Boolean;
 function SaveImageFile(const Path: string; const Img: TRgbaImage; Quality: Integer; out Err: string): Boolean;
+function RgbaToPngBytes(const Img: TRgbaImage): TBytes;
 function ReadImageMeta(const Path: string; out Meta: TImageMeta): Boolean;
 function TryReadImageSize(const Path: string; out W, H: Integer): Boolean;
 function DetectImageFormat(const Path: string): string;
@@ -218,6 +219,11 @@ begin
     FP.Free;
     MS.Free;
   end;
+end;
+
+function RgbaToPngBytes(const Img: TRgbaImage): TBytes;
+begin
+  Result := EncodePngBytes(Img);
 end;
 
 { ---------- format detection ---------- }

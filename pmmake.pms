@@ -22,6 +22,8 @@ project ZIconStudioCli begin
              'src\Z.IconStudio.Imaging.pas',
              'src\Z.IconStudio.Integrations.pas',
              'src\Z.IconStudio.SDStudio.pas',
+             'src\Z.IconStudio.Classify.pas',
+             'src\Z.Learn.IconClassify.pas',
              'src\integrations\PaintFE.Editor.Host.pas',
              'src\Z.IconStudio.Service.pas';
 end
@@ -36,6 +38,8 @@ project ZIconStudioMcp begin
              'src\Z.IconStudio.Imaging.pas',
              'src\Z.IconStudio.Integrations.pas',
              'src\Z.IconStudio.SDStudio.pas',
+             'src\Z.IconStudio.Classify.pas',
+             'src\Z.Learn.IconClassify.pas',
              'src\integrations\PaintFE.Editor.Host.pas',
              'src\Z.IconStudio.Service.pas';
 end
@@ -71,6 +75,8 @@ project ZIconStudioUI begin
              'src\Z.IconStudio.Imaging.pas',
              'src\Z.IconStudio.Integrations.pas',
              'src\Z.IconStudio.SDStudio.pas',
+             'src\Z.IconStudio.Classify.pas',
+             'src\Z.Learn.IconClassify.pas',
              'src\integrations\PaintFE.Editor.Host.pas',
              'src\Z.IconStudio.Service.pas';
 end

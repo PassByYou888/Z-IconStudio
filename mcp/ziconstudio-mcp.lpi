@@ -72,6 +72,14 @@
                 <IsPartOfProject Value="True"/>
             </Unit>
             <Unit>
+                <Filename Value="..\src\Z.IconStudio.Classify.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
+                <Filename Value="..\src\Z.Learn.IconClassify.pas"/>
+                <IsPartOfProject Value="True"/>
+            </Unit>
+            <Unit>
                 <Filename Value="..\src\integrations\PaintFE.Editor.Host.pas"/>
                 <IsPartOfProject Value="True"/>
             </Unit>

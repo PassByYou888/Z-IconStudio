@@ -7,7 +7,7 @@ unit Z.IconStudio.Types;
 interface
 
 const
-  IconStudioVersion = '2.2.3';
+  IconStudioVersion = '2.3.0';
 
 type
   TIconAsset = record
