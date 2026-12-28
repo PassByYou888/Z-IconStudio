@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.2.3 (2026-12-28)
+
+- 修复主工作台资源列表卡片图标溢出的核心缺陷：切换缩略图档位（96 → 128 → 64 → 96 px）时 `FThumbs` 缓存未随 `PreviewBox` 失效，缩回小档位后仍按旧的大尺寸位图绘制，导致图标越出卡片预览框并压到卡片边缘/文字区。现 `BtnCycleSizeClick` 在切换档位后先 `FreeThumbs` 并重建缓存数组，再重排网格，每档都按新 `PreviewBox` 重新生成缩略图。
+- 卡片绘制增加防御性尺寸约束：`GridAssetsDrawCell` 中若缩略图任一边仍大于卡片预览框 `Box`，按 `Min(Box/W, Box/H)` 等比缩到框内并居中 `StretchDraw`，保证任何来源/DPI 下图标都不会溢出卡片。
+- 实机回归：1360×880 浅色下连续真实点击「缩略图」按钮完成 96 → 128 → 64 → 96 三档循环，128 px 大图与 64 px 小图均完整落在各自卡片预览框内，无越界、无残影；冒烟测试增至 **61 项全部 PASS**（新增缩略图缓存失效与卡片适配防御契约 2 项）；版本号升级为 v2.2.3；重拍 16 张 P0 截图。
+
 ## v2.2.2 (2026-12-28)
 
 - 新增独立格式转换对话框 `TFormatConvertForm`（`src/Z.IconStudio.FormatConvertForm.lfm + .pas`，1040×760，`BorderStyle=bsDialog`、`Position=poMainFormCenter`、Min 980×740），替换主界面原先直接弹保存框的单一路径；主界面按钮改为「⇄ 格式转换…」，新增 `--scenario=14`（浅色）/`15`（深色）自动打开。

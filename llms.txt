@@ -1,4 +1,4 @@
-# Z-IconStudio 2.2.2
+﻿# Z-IconStudio 2.2.3
 > Z-series icon editor and icon / image / video workbench (Lazarus/LCL + FPC) with CLI, MCP, zSD Studio AI icon generation and Z tool-family integration.
 - Desktop: bin/ziconstudio.exe --path=<folder> | --file=<file> | --theme=dark | --scenario=0..15 (12/13 AI icon dialog light/dark, 14/15 format convert dialog light/dark)
 - CLI: bin/ziconstudio-cli.exe <capabilities|list|search|scan|inspect|export|selfcheck|integrations|info|convert|resize|crop|compile-ico|extract-ico|batch|icon-set|paintfe-edit|shotcut-edit|play-video|sd-status|sd-generate-icon|chroma-key> [--json]

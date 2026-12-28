@@ -1,3 +1,20 @@
+# 验证记录 · Z-IconStudio 2.2.3（2026-12-28）
+
+## 构建与冒烟
+
+- `pmmake.exe pmmake.pms --build --rebuild`：`projects=4 failed=0 warnings=0` / `builds=4 buildfailed=0`（Release，Windows x64）。
+- `scripts/smoke_test.ps1`：**61 项全部 PASS**（`ALL SMOKE TESTS PASS`），CLI/MCP 仍为 22 命令 / 22 工具，`capabilities` 版本 2.2.3；新增缩略图档位切换清除旧缓存、卡片绘制 `StretchDraw` 等比适配 2 项契约检查。
+- `scripts/capture_screenshots.ps1`：**16 张** P0 单窗口截图全部重拍成功。
+
+## 列表卡片图标适配实机验证（Win32 探针 + 真实鼠标点击）
+
+- 缺陷复现（修复前）：1360×880 浅色主界面 `--path=examples\sample-icons --scenario=1`，初始 96 px 缓存已生成；真实点击「⇄ 缩略图：96 px」两次（96 → 128 → 64），界面到 64 px 档位时卡片预览框只有 72×72，但图标仍按 96 px 旧缓存绘制，明显越出预览框、顶到卡片上边缘并挤压文件名区域。
+- 根因：`BtnCycleSizeClick` 只更新 `FThumbSizeIdx` 与网格行列，没有清空 `FThumbs` 缓存；`GetThumb` 命中旧尺寸位图直接返回，档位缩小时缩略图大于卡片预览框。
+- 修复：`BtnCycleSizeClick` 切换档位后 `FreeThumbs` + `SetLength(FThumbs, Length(FItems))` 重建缓存；`GridAssetsDrawCell` 增加防御分支，缩略图任一边大于 `Box` 时按 `Min(Box/W, Box/H)` 等比缩放后居中 `StretchDraw` 到预览框内。
+- 修复后回归：同一 1360×880 浅色环境连续真实点击「⇄ 缩略图」三次走完 96 → 128 → 64 → 96 三档循环并逐档截图目检：128 px 档 3 列大图完整落在卡片预览框内；64 px 档 5 列小图与 `banner-gradient` 宽图均完整落在 72×72 预览框内，无越界、无重叠、无残影；96 px 档恢复 4 列布局一致。
+
+---
+
 # 验证记录 · Z-IconStudio 2.2.2（2026-12-28）
 
 ## 构建与冒烟

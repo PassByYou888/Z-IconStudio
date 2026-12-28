@@ -1,10 +1,10 @@
-# CLI · ziconstudio-cli 2.2.2
+﻿# CLI · ziconstudio-cli 2.2.3
 
 全部命令输出 UTF-8 JSON（可加 `--json`）。22 个命令：`capabilities`、`list`、`search`、`scan`、`inspect`、`export`、`selfcheck`、`integrations`、`info`、`convert`、`resize`、`crop`、`compile-ico`、`extract-ico`、`batch`、`icon-set`、`paintfe-edit`、`shotcut-edit`、`play-video`、`sd-status`、`sd-generate-icon`、`chroma-key`。
 
 ## 基础与目录
 
-- `ziconstudio-cli capabilities --json`：版本 2.2.2、读写格式、扫描扩展名（16 个，含 7 种视频扩展名）、features、launchOptions、integrationEnv、cliCommands(22)、mcpTools(22)。
+- `ziconstudio-cli capabilities --json`：版本 2.2.3、读写格式、扫描扩展名（16 个，含 7 种视频扩展名）、features、launchOptions、integrationEnv、cliCommands(22)、mcpTools(22)。
 - `ziconstudio-cli list --category=导航 --format=SVG --json`：内置 20 图标筛选。
 - `ziconstudio-cli search arrow --json`：内置图标搜索。
 - `ziconstudio-cli scan <目录> --json`：递归扫描外部目录，返回 name/category/format/kind/width/height/bytes/description/path；视频返回 `kind:"video"`。

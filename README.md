@@ -1,4 +1,4 @@
-# Z-IconStudio 2.2.2
+﻿# Z-IconStudio 2.2.3
 
 > **Z 系开源工具**：Pure Free Pascal（FPC 3.2.2）+ Lazarus/LCL 的**图标编辑器 · 图标/图像/视频工作台**。同一仓库交付 **桌面工作台 `ziconstudio.exe`**、**命令行 `ziconstudio-cli.exe`**、**标准 MCP stdio 服务 `ziconstudio-mcp.exe`** 与 **Shotcut 桥接 `ziconstudio-shotcut-bridge.exe`**。它用于 Z 系 APP / UI 开发中的图标创作、精修、浏览、常用格式图像编辑、多尺寸 ICO 编译与批量转换，并通过 LingoFuse 体系串联 **zSD Studio（SD.Cpp Studio / stable-diffusion.cpp）AI 生图**、PaintFE 精修、Z-Shotcut-LF 视频剪辑与 Z-MediaStudio 视频播放。
 
@@ -132,7 +132,7 @@ pmmake pmmake.pms --build
 
 冒烟测试会使用 `tests/fake_zsd_server.py` 与 `tests/fixtures/raw_black_icon.png` 启动本地假 zSD HTTP 服务，验证图标提示词、纯黑底转透明、鉴权、失败处理与 MCP 工具链，不需要真实 GPU。
 
-打包：`.\scripts\package.ps1`（产出 `release/dist/Z-IconStudio-2.2.2-win64.zip`）。
+打包：`.\scripts\package.ps1`（产出 `release/dist/Z-IconStudio-2.2.3-win64.zip`）。
 
 ## 文档索引
 
@@ -148,9 +148,9 @@ pmmake pmmake.pms --build
 
 ## 版本与更新
 
-- 当前版本：v2.2.2（2026-12-28）
+- 当前版本：v2.2.3（2026-12-28）
 - 已接入 Z 系统一更新系统（Z-UpdateCenter），工具 ID：`z-iconstudio`
-- 更新包命名：`Z-IconStudio-2.2.2-win64.zip`
+- 更新包命名：`Z-IconStudio-2.2.3-win64.zip`
 
 ## 许可
 

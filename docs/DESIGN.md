@@ -1,8 +1,8 @@
-# 设计说明 · Z-IconStudio 2.2.2
+﻿# 设计说明 · Z-IconStudio 2.2.3
 
 ## 分层架构
 
-- `src/Z.IconStudio.Types.pas`：版本常量 `2.2.2`、内置 20 图标目录、JSON 转义。
+- `src/Z.IconStudio.Types.pas`：版本常量 `2.2.3`、内置 20 图标目录、JSON 转义。
 - `src/Z.IconStudio.Imaging.pas`：纯 FCL `FPImage` 图像核心，不依赖 LCL，被 GUI / CLI / MCP 共享。
   - 内存模型 `TRgbaImage`（RGBA 顶向下）；ICO 自研解析（PNG 帧 + 32/24/8/4/1bpp BMP DIB + AND mask）与编码（≤128 用 32bpp BMP DIB，256 用 PNG 压缩层）。
   - 读取：ICO/PNG/JPG/JPEG/BMP/GIF/TGA/TIFF；写出：ICO/PNG/JPG/BMP/TGA/TIFF。
@@ -26,7 +26,7 @@
 - `src/Z.IconStudio.UiRender.pas`：RGBA → 32 位 TBitmap 的 alpha 混合渲染器，GUI 缩略图与预览共用。
 - `src/Z.IconStudio.Form.pas` + `.lfm`：主工作台（目录浏览、网格、检查器、两列 6 行操作按钮、视频资源入口、黑底转透明、AI 生成图标入口）。
 - `src/Z.IconStudio.AiIconDialog.pas` + `.lfm`（v2.2 新增）：AI 生成图标模态对话框（860×640，正文 ≥12pt），后台线程调用 `SDGenerateIconJSON` 并 `Synchronize` 回主线程。
-- `src/Z.IconStudio.FormatConvertForm.pas` + `.lfm`（v2.2.2 新增）：独立格式转换模态对话框（1040×760，`bsDialog`），转出/转入方向、`TCheckListBox` 批量源文件、目标格式与 JPG 质量、输出目录、批量转换与结果日志；入口在主窗体「⇄ 格式转换…」。
+- `src/Z.IconStudio.FormatConvertForm.pas` + `.lfm`（v2.2.3 新增）：独立格式转换模态对话框（1040×760，`bsDialog`），转出/转入方向、`TCheckListBox` 批量源文件、目标格式与 JPG 质量、输出目录、批量转换与结果日志；入口在主窗体「⇄ 格式转换…」。
 - `src/Z.IconStudio.ImageEditor.pas` + `.lfm`：图像编辑器模态窗体。
 - `src/Z.IconStudio.IcoCompiler.pas` + `.lfm`：ICO 编译器模态窗体。
 - `cli/ziconstudio-cli.lpr`：22 命令；`mcp/ziconstudio-mcp.lpr`：22 个 MCP 工具。
